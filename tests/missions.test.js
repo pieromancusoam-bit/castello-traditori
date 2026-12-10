@@ -344,6 +344,8 @@ function scrambleOthers(s, pid) {
     if (d.guesses && d.guesses[id] !== undefined) d.guesses[id] += 11;
     if (d.picks && d.picks[id] !== undefined) d.picks[id] = (d.picks[id] + 1) % (d.options ? d.options.length : 6);
     if (d.positions && d.positions[id] !== undefined) d.positions[id] = (d.positions[id] % d.players.length) + 1;
+    if (d.stones && d.stones[id]) d.stones[id] = d.stones[id] === 'care' ? 'shake' : 'care';
+    if (d.climb && d.climb[id] !== undefined) d.climb[id] = !d.climb[id];
   }
   return c;
 }
@@ -362,6 +364,7 @@ test('durante il gioco le scelte altrui non cambiano né i telefoni né lo scher
       return input(input(s, g[0], { choice: 1 }), g[1], { choice: 3 });
     }],
     ['map', (s) => input(input(s, 'p1', { cell: 'A1' }), 'p3', { cell: 'C4' })],
+    ['tower', (s) => input(input(s, 'p1', { stone: 'shake' }), 'p3', { stone: 'care' })],
   ];
   for (const [id, play] of cases) {
     const s = play(playing(8, id));

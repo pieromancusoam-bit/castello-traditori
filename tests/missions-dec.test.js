@@ -96,3 +96,74 @@ test('Mappa: un voto solo, caselle valide, a tempo scaduto si chiude', () => {
   assert.equal(s.phaseData.stage, 'result');
   assert.equal(s.phaseData.result.detail.groupCell, 'A1');
 });
+
+// ---------------- La Torre di Pietre ----------------
+
+import { riskFor } from '../js/engine/missions/tower.js';
+const T = MISSIONS.tower;
+const everyone = (s, payload) => {
+  for (const id of s.phaseData.data.players) s = input(s, id, typeof payload === 'function' ? payload(id) : payload);
+  return s;
+};
+
+test('Torre: il rischio cresce con i piani e con i tremori, fino a un massimo', () => {
+  assert.equal(riskFor(0, 0), T.baseRisk);
+  assert.ok(riskFor(2, 0) > riskFor(1, 0));
+  assert.ok(Math.abs(riskFor(1, 2) - (T.baseRisk + T.riskPerFloor + 2 * T.riskPerShake)) < 1e-9);
+  assert.equal(riskFor(10, 10), T.maxRisk);
+});
+
+test('Torre: tutti con cura e sempre su fino in cima; ogni piano vale la sua parte', () => {
+  // Con tutti i piani "con cura" il rischio resta basso, ma può crollare: si prova su più semi
+  let reached = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    let s = seeRoles(withRoles(newGame(5, seed, { missions: true, missionsPerDay: 1 }), ['p1']));
+    s.missionBag = ['tower'];
+    s = advance(advance(s));
+    while (s.phaseData.stage === 'play') {
+      const d = s.phaseData.data;
+      if (d.sub === 'build') s = everyone(s, { stone: 'care' });
+      else if (d.sub === 'shown') s = advance(s);
+      else s = everyone(s, { climb: true });
+    }
+    const r = s.phaseData.result;
+    const det = r.detail;
+    assert.ok(det.rounds.every((x) => x.shakes === 0));
+    if (det.fell) assert.equal(r.coins, 0);
+    else {
+      assert.equal(det.floor, T.floors);
+      assert.equal(r.coins, V);
+      reached++;
+    }
+  }
+  assert.ok(reached > 0, 'almeno una torre arriva in cima');
+});
+
+test('Torre: lo schermo dice quanti tremori, mai chi; incassare a metà vale la parte costruita', () => {
+  let s = playing(6, 'tower');
+  s = input(s, 'p1', { stone: 'shake' });
+  assert.equal(rejected(s, { type: A.MISSION_INPUT, playerId: 'p1', payload: { stone: 'care' } }), REJECT.ALREADY_DONE);
+  assert.equal(viewFor(s, 'p1').step.mission.myStone, 'shake');
+  assert.equal(viewFor(s, 'p2').step.mission.myStone, null);
+  assert.equal(viewForMaster(s).step.mission.placedCount, 1);
+  s = expire(s); // gli altri posano con cura
+  const m = viewForMaster(s).step.mission;
+  assert.equal(m.sub, 'shown');
+  assert.equal(m.last.shakes, 1);
+  assert.ok(!JSON.stringify(viewForMaster(s)).includes('"stones"'));
+  if (m.last.fell) {
+    s = advance(s);
+    assert.equal(s.phaseData.result.coins, 0);
+    return;
+  }
+  s = advance(s);
+  assert.equal(s.phaseData.data.sub, 'decide');
+  assert.equal(rejected(s, { type: A.MISSION_INPUT, playerId: 'p2', payload: { stone: 'care' } }), REJECT.INVALID_PAYLOAD);
+  // 3 per salire, 3 per incassare: in parità si incassa
+  s = everyone(s, (id) => ({ climb: ['p1', 'p2', 'p3'].includes(id) }));
+  assert.equal(s.phaseData.stage, 'result');
+  const det = s.phaseData.result.detail;
+  assert.equal(s.phaseData.result.coins, Math.round(V / T.floors));
+  assert.deepEqual(det.rounds[0].climbIds, ['p1', 'p2', 'p3']);
+  assert.deepEqual(det.rounds[0].stayIds, ['p4', 'p5', 'p6']);
+});

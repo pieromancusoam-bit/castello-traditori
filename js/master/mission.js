@@ -33,6 +33,10 @@ export function missionAdvanceLabel(st) {
         case 'auction': return "Chiudi l'asta";
         case 'letter': return 'Chiudi la scelta';
         case 'map': return 'Scava!';
+        case 'tower':
+          if (m.sub === 'build') return 'Posa le pietre';
+          if (m.sub === 'shown') return m.fell || m.floor >= m.floors ? 'Risultato' : 'Salire o incassare?';
+          return 'Chiudi il voto';
         default: return 'Avanti';
       }
     case 'result': return st.slot < st.perDay ? 'Prossimo gioco' : 'Tabellone';
@@ -64,6 +68,7 @@ function introHtml(st, def, nameOf) {
   if (st.id === 'bridge') extra = `<p class="lead">Sul ponte: ${names(m.pair, nameOf)}.</p>`;
   if (st.id === 'letter') extra = `<p class="lead">La lettera è per ${names([m.keeperId], nameOf)}.</p>`;
   if (st.id === 'map') extra = mapGridHtml(m.rows, m.cols);
+  if (st.id === 'tower') extra = `<p class="muted">${m.floors} piani al massimo · ogni piano vale ${coins(Math.round(st.value / m.floors))} monete</p>`;
   let stake = `<p class="stake">In palio <strong>${coins(st.value)}</strong> monete</p>`;
   if (st.id === 'auction') stake = `<p class="stake">All'asta: <strong>uno Scudo</strong>. Offerte fino a ${coins(m.maxBid)} monete del montepremi.</p>`;
   if (st.id === 'letter') stake = `<p class="stake">Rinuncia: <strong>+${coins(st.value)}</strong> · Apre: <strong>−${coins(m.cost)}</strong> monete</p>`;
@@ -140,6 +145,22 @@ function playHtml(st, nameOf) {
       return `${mapGridHtml(m.rows, m.cols)}
         <p class="lead">Leggete ad alta voce i vostri indizi e votate la casella. Qualcuno mente.</p>
         ${progress(m.votedCount, m.playerCount, 'hanno votato')}`;
+    case 'tower': {
+      const tower = towerHtml(m.floor, m.fell, m.sub === 'shown');
+      const worth = `<p class="stake">Ora vale <strong>${coins(Math.round((st.value * m.floor) / m.floors))}</strong> monete</p>`;
+      if (m.sub === 'build') {
+        return `${tower}<p class="lead">Piano ${m.floor + 1} di ${m.floors}: posate la pietra, con cura o facendola tremare.</p>
+          ${progress(m.placedCount, m.playerCount, 'hanno posato la pietra')}`;
+      }
+      if (m.sub === 'shown') {
+        const shakes = m.last.shakes === 0 ? 'Nessun tremore.' : `${m.last.shakes === 1 ? 'Un tremore' : `${m.last.shakes} tremori`}.`;
+        if (m.last.fell) return `${tower}<p class="outcome bad">${shakes} La torre è crollata!</p>`;
+        return `${tower}<p class="outcome good">${shakes} La torre regge: ${m.floor} ${m.floor === 1 ? 'piano' : 'piani'}.</p>${worth}`;
+      }
+      return `${tower}${worth}
+        <p class="lead">Salire ancora o incassare? Rischio di crollo del prossimo piano: almeno ${m.nextRisk}%, più i tremori.</p>
+        ${progress(m.decidedCount, m.playerCount, 'hanno votato')}`;
+    }
     case 'letter':
       return `<div class="letter-seal" aria-hidden="true"></div>
         <p class="lead">${names([m.keeperId], nameOf)} tiene in mano la lettera sigillata. Aprirla o rinunciare?</p>`;
@@ -199,6 +220,10 @@ function traceHtml(st, nameOf) {
       }))}
         <ul class="trace-list">${d.cells.map((x) => `<li class="${x.cell === d.treasure ? '' : 'is-flag'}"><span>${nm(x.id)}</span><strong>${x.cell ? esc(x.cell) : '—'}</strong></li>`).join('')}</ul>`;
     }
+    case 'tower':
+      return `<ol class="trace-list">${d.rounds.map((r, i) => `
+        <li class="${r.fell || r.shakes ? 'is-flag' : ''}"><span>Piano ${i + 1}: ${r.shakes} ${r.shakes === 1 ? 'tremore' : 'tremori'}${r.fell ? ' · crollo' : ''}</span>
+          <small>${r.climbIds.length || r.stayIds.length ? `salire: ${r.climbIds.map(nm).join(', ') || 'nessuno'} · incassare: ${r.stayIds.map(nm).join(', ') || 'nessuno'}` : ''}</small></li>`).join('')}</ol>`;
     case 'bridge':
       return `<ul class="trace-list">${d.pair.map((x) => `<li class="${x.trust ? '' : 'is-flag'}"><span>${nm(x.id)}</span><strong>${x.trust ? 'Fidarsi' : 'Tradire'}</strong></li>`).join('')}</ul>`;
     default:
@@ -223,6 +248,7 @@ function resultHtml(st, nameOf) {
     auction: () => (d.sold ? `Lo Scudo è stato venduto per ${coins(d.price)} monete. Chi l'ha comprato? Il castello non lo dirà.` : 'Nessuna offerta: lo Scudo resta al castello.'),
     letter: () => (d.opened ? `${nameOf(d.keeperId)} ha aperto la lettera e ha preso un oggetto.` : `${nameOf(d.keeperId)} ha rinunciato alla lettera.`),
     map: () => `Il tesoro era in ${d.treasure}. ${MAP_OUTCOME[d.outcome](d.groupCell)}`,
+    tower: () => (d.fell ? `La torre è crollata al piano ${d.floor + 1}.` : `Il gruppo ha incassato con ${d.floor} ${d.floor === 1 ? 'piano' : 'piani'} su ${d.floors}.`),
   };
   let verdict = r.coins > 0
     ? `<p class="coins-won">+${coins(r.coins)} <span>monete</span></p>`
@@ -244,6 +270,15 @@ const MAP_OUTCOME = {
   miss: (g) => `Il gruppo ha scavato in ${g}: lontano.`,
   none: () => 'Il gruppo non si è messo d\'accordo su una casella.',
 };
+
+// La torre: un blocco per piano; crollata, i blocchi si inclinano
+export function towerHtml(floor, fell, fresh = false) {
+  const blocks = Array.from({ length: floor + (fell ? 1 : 0) }, (_, i) => {
+    const tilt = fell ? `style="--tilt:${(i % 2 ? -1 : 1) * (6 + i * 4)}deg;--shift:${(i % 2 ? -1 : 1) * i * 0.4}em"` : '';
+    return `<span class="tower-floor ${fresh && i === floor - 1 ? 'is-new' : ''}" ${tilt}></span>`;
+  }).join('');
+  return `<div class="tower ${fell ? 'is-fallen' : ''}" aria-hidden="true"><span class="tower-ground"></span>${blocks}</div>`;
+}
 
 // Griglia della Mappa del Tesoro; fill(cell) -> { cls, text } per il risultato
 export function mapGridHtml(rows, cols, fill = () => ({ cls: '', text: '' })) {

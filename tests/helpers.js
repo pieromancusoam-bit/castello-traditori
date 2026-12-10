@@ -188,6 +188,10 @@ function missionInputs(s, r, live) {
       return d.players.filter((id) => d.bids[id] === undefined).map((id) => input(id, { bid: r.int(d.maxBid + 1) }));
     case 'letter':
       return d.opened === null ? [input(d.keeperId, { open: r.next() < 0.5 })] : [];
+    case 'tower':
+      if (d.sub === 'build') return d.players.filter((id) => d.stones[id] === undefined).map((id) => input(id, { stone: r.next() < 0.8 ? 'care' : 'shake' }));
+      if (d.sub === 'decide') return d.players.filter((id) => d.climb[id] === undefined).map((id) => input(id, { climb: r.next() < 0.6 }));
+      return [];
     case 'map':
       return d.players.filter((id) => d.votes[id] === undefined)
         .map((id) => input(id, { cell: r.next() < 0.4 ? d.treasure : `${'ABCD'[r.int(4)]}${1 + r.int(4)}` }));

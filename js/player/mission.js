@@ -47,6 +47,7 @@ export function missionHtml(v, ui, nameOf, confirmHtml) {
     case 'auction': return head + auctionHtml(m, ui, v);
     case 'letter': return head + letterHtml(m, ui, nameOf, confirmHtml);
     case 'map': return head + mapHtml(m, ui, confirmHtml);
+    case 'tower': return head + towerHtml(m, ui, confirmHtml);
     default: return head;
   }
 }
@@ -66,6 +67,33 @@ function mapHtml(m, ui, confirmHtml) {
   return `${card}<p>Dove scaviamo?</p>
     <div class="pos-grid map-picks" style="--cols:${m.cols}">${cells}</div>
     ${ui.pending ? confirmHtml(ui, `Votare la casella <strong>${esc(ui.pending.value)}</strong>?`) : ''}`;
+}
+
+function towerHtml(m, ui, confirmHtml) {
+  if (!m.plays) return '<p class="big">Il gruppo sta costruendo la torre.</p>';
+  // Mentre si costruisce: il piano in corso; dopo: i piani già in piedi
+  const now = m.sub === 'build'
+    ? `<p class="q-index">Piano ${m.floor + 1} di ${m.floors}</p>`
+    : `<p class="q-index">Torre: ${m.floor} ${m.floor === 1 ? 'piano' : 'piani'} su ${m.floors}</p>`;
+  if (m.sub === 'build') {
+    if (!m.canPlace) return `${now}<p class="big">Hai posato la pietra ${m.myStone === 'shake' ? 'facendola tremare' : 'con cura'}.</p><p class="muted">Nessuno saprà cosa hai scelto.</p>`;
+    const label = ui.pending && (ui.pending.value === 'shake' ? 'Far <strong>tremare</strong> la pietra? La torre rischia di crollare.' : 'Posare la pietra <strong>con cura</strong>?');
+    return `${now}<p>Posa la tua pietra in segreto. Ogni tremore aumenta il rischio di crollo.</p>
+      <div class="final-choices">
+        <button class="btn btn-secondary btn-block" data-pick="care" data-kind="tower">Con cura</button>
+        <button class="btn btn-primary btn-block" data-pick="shake" data-kind="tower">Fai tremare</button>
+      </div>
+      ${ui.pending ? confirmHtml(ui, label) : ''}`;
+  }
+  if (m.sub === 'shown') return `${now}<p class="big">${m.last && m.last.fell ? 'La torre è crollata!' : 'La torre regge.'}</p><p class="muted">Guarda lo schermo principale.</p>`;
+  if (!m.canDecide) return `${now}<p class="big">Hai votato: ${m.myClimb ? 'salire' : 'incassare'}.</p><p class="muted">Alla fine si vedrà chi voleva salire.</p>`;
+  const label = ui.pending && (ui.pending.value === 'up' ? '<strong>Salire</strong> ancora?' : '<strong>Incassare</strong> adesso?');
+  return `${now}<p>La torre ha ${m.floor} ${m.floor === 1 ? 'piano' : 'piani'}. Salire ancora o incassare?</p>
+    <div class="final-choices">
+      <button class="btn btn-primary btn-block" data-pick="up" data-kind="tower-vote">Sali ancora</button>
+      <button class="btn btn-secondary btn-block" data-pick="stay" data-kind="tower-vote">Incassa</button>
+    </div>
+    ${ui.pending ? confirmHtml(ui, label) : ''}`;
 }
 
 // ---- Fase 3 ----
@@ -249,6 +277,7 @@ function resultHtml(st, def, v, nameOf) {
     auction: () => (d.sold ? `Scudo venduto per ${coins(d.price)} monete.` : 'Nessuna offerta.'),
     letter: () => (d.opened ? `${nameOf(d.keeperId)} ha aperto la lettera.` : `${nameOf(d.keeperId)} ha rinunciato alla lettera.`),
     map: () => `Il tesoro era in ${d.treasure}${d.groupCell ? `; il gruppo ha scavato in ${d.groupCell}` : ''}.`,
+    tower: () => (d.fell ? 'La torre è crollata.' : `Incassat${d.floor === 1 ? 'o 1 piano' : `i ${d.floor} piani`} su ${d.floors}.`),
   };
   let mine = '';
   if (st.id === 'torches') {
@@ -263,5 +292,5 @@ function resultHtml(st, def, v, nameOf) {
   if (r.coins < 0) won = `<p class="coins-lost">−${coins(-r.coins)} monete</p>`;
   return `${won}<p class="big">${esc(lines[st.id] ? lines[st.id]() : '')}</p>
     ${mine ? `<p>${esc(mine)}</p>` : ''}
-    ${st.id === 'chest' || st.id === 'auction' ? '' : '<p class="muted">Sullo schermo principale si vede chi ha fatto cosa.</p>'}`;
+    ${st.id === 'chest' || st.id === 'auction' || st.id === 'tower' ? '' : '<p class="muted">Sullo schermo principale si vede chi ha fatto cosa.</p>'}`;
 }
