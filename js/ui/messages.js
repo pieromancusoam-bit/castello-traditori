@@ -58,6 +58,12 @@ const TEXTS = {
   GAME_STARTED: { title: 'Partita già iniziata', text: 'Non si possono aggiungere giocatori a partita iniziata.' },
   INVALID_MESSAGE: { title: 'Messaggio non valido', text: 'Il master ha rifiutato un messaggio. Ricarica la pagina.' },
   NOT_JOINED: { title: 'Non sei ancora entrato', text: 'Ricarica la pagina e inserisci il nome.' },
+  UNKNOWN_ACTION: { title: 'Azione sconosciuta', text: 'Il master non conosce questa azione. Ricarica la pagina.' },
+  NO_GAME: { title: 'Nessuna partita in corso', text: 'La partita non è ancora iniziata.' },
+  INVALID_PHOTO: { title: 'Ritratto non valido', text: 'Il master non ha accettato questa foto. Prova con un\'altra.' },
+  INVALID_AVATAR: { title: 'Stemma non valido', text: 'Questo stemma non esiste. Scegline un altro.' },
+  AVATAR_TAKEN: { title: 'Stemma già preso', text: 'Qualcun altro ha appena scelto questo stemma. Scegline un altro.' },
+  REPLACED: { title: "Sei entrato da un'altra pagina", text: "Il castello ti vede già da un'altra scheda o pagina. Chiudi quella che non usi, oppure gioca da qui." },
 };
 
 export function errorText(code) {

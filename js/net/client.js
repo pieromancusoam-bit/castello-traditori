@@ -8,7 +8,7 @@ import { createPeer, safeSend, CONN_OPTIONS } from './peer-common.js';
 import { randomHex } from '../ui/dom.js';
 
 // Errori del master dopo i quali non ha senso riprovare da soli
-const STOP_ERRORS = new Set([ERR.NAME_REQUIRED, ERR.NAME_TAKEN, ERR.ROOM_FULL, ERR.GAME_STARTED]);
+const STOP_ERRORS = new Set([ERR.NAME_REQUIRED, ERR.NAME_TAKEN, ERR.ROOM_FULL, ERR.GAME_STARTED, ERR.REPLACED]);
 
 // phase: 'idle' | 'connecting' | 'joined' | 'retrying' | 'stopped'
 export class Client {

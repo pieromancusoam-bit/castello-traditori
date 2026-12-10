@@ -305,7 +305,12 @@ export class Host {
     const old = this.conns.get(res.playerId);
     if (old && old !== conn) {
       this.connToPlayer.delete(old);
-      try { old.close(); } catch { /* già chiuso */ }
+      // Se l'altra pagina è ancora viva (due schede, pagina riaperta dopo la fotocamera)
+      // deve fermarsi: altrimenti le due si rubano il posto a vicenda all'infinito
+      safeSend(old, makeMessage(MSG.ERROR, { code: ERR.REPLACED }));
+      setTimeout(() => {
+        try { old.close(); } catch { /* già chiuso */ }
+      }, NET.replacedCloseDelayMs);
     }
     this.conns.set(res.playerId, conn);
     this.connToPlayer.set(conn, res.playerId);

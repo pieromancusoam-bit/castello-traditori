@@ -28,6 +28,8 @@ export const ERR = Object.freeze({
   INVALID_PHOTO: 'INVALID_PHOTO',
   INVALID_AVATAR: 'INVALID_AVATAR',
   AVATAR_TAKEN: 'AVATAR_TAKEN',
+  // Lo stesso giocatore è rientrato da un'altra pagina: questa si ferma (niente rimpallo infinito)
+  REPLACED: 'REPLACED',
 });
 
 // Azioni gestite dal master fuori dal motore di gioco

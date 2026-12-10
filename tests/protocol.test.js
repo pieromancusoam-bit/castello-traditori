@@ -70,3 +70,11 @@ test('le azioni di gioco sono riconosciute, le altre no', () => {
   assert.equal(isGameAction('ADVANCE'), false, 'un telefono non può mandare "Avanti"');
   assert.equal(isGameAction('WAVE'), false);
 });
+
+test('ogni errore del master ha un messaggio chiaro in italiano', async () => {
+  const { ERR } = await import('../js/net/protocol.js');
+  const { errorText } = await import('../js/ui/messages.js');
+  for (const code of Object.values(ERR)) {
+    assert.notEqual(errorText(code).title, 'Problema di connessione', code);
+  }
+});

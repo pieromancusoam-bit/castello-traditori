@@ -26,6 +26,9 @@ export const NET = Object.freeze({
   // Master: nuovi tentativi verso il server di aggancio
   signalRetryDelaysMs: [2000, 4000, 8000, 15000],
 
+  // Master: attesa prima di chiudere il canale di una pagina sostituita (il tempo di avvisarla)
+  replacedCloseDelayMs: 500,
+
   // Stanza
   maxPlayers: 16,
   nameMaxLength: 16,
