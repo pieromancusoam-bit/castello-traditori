@@ -4,6 +4,9 @@ Aggiornato da Claude Code alla fine di ogni sessione di lavoro.
 
 ## Fase corrente
 
+**Correzioni dopo la prova di dicembre + quattro giochi nuovi**: codice completo e provato in locale
+il 2026-12-10 (non ancora pubblicato). Da provare con i telefoni veri (checklist in fondo, la prima).
+
 **Fase 4 — Spettacolo**: codice completo e provato in locale il 2026-11-22 (non ancora pubblicato).
 Si prova con i telefoni veri insieme a Fase 2b e Fase 3 nella seconda serata (checklist in fondo).
 
@@ -183,6 +186,23 @@ Fase 0 — Prototipo di connessione: **completata il 2026-11-21** (prova con 3 t
 - Prova in locale: diapositive delle regole con salto, forziere, "Apri il voto ora", ultime parole
   (fazione nascosta su TV e telefono per 19,5 s, poi detta e mostrata), nessun errore in console.
 
+## Dopo la prova di dicembre — attività
+
+- [x] Seconda partita senza ricaricare: il master toglie gestori, timer e narratore della schermata vecchia
+  (prima restavano attivi: schermo che lampeggiava mentre parla il narratore, regole bloccate, clessidre che lampeggiano)
+- [x] Narratore: la fine tardiva di una frase già zittita non fa più ripartire la frase dopo (pulsante Avanti bloccato su "il narratore parla…")
+- [x] Clessidra del telefono ridisegnata subito a ogni aggiornamento (niente lampeggio)
+- [x] Quando un altro invia, il testo che stai scrivendo non si cancella (aggiornamento "a pezzi" della pagina, `js/ui/morph.js`)
+- [x] Foto da Android: se lo stesso giocatore rientra da un'altra pagina, la vecchia si ferma
+  ("Sei entrato da un'altra pagina", pulsante "Gioca da qui") invece di rubarsi il posto a vicenda;
+  campo per la foto sempre presente; foto ridotta già in lettura; tentativi contati per stanza
+- [x] QR di una stanza nuova: si parte da zero (niente nome e foto della serata prima)
+- [x] Ritratti al posto degli stemmi nelle griglie dei telefoni (stemma solo se manca la foto)
+- [x] Telefono con la versione vecchia: se non conosce il gioco in corso chiede di ricaricare
+- [x] Giochi nuovi: La Mappa del Tesoro, La Torre di Pietre, Il Passaparola, La Sentinella
+- [x] Monete: mai "-0" con il montepremi vuoto (la partita ricaricata non era identica)
+- [ ] Prova con i telefoni veri (soprattutto la foto da Android) e push su GitHub Pages
+
 ## Fase 4 — attività
 
 - [x] Regista e frasi del narratore
@@ -327,6 +347,14 @@ Fase 0 — Prototipo di connessione: **completata il 2026-11-21** (prova con 3 t
 | 2026-11-22 | Oggetti del castello: estrazione pesata, non "a turno" | Decisione minore di Claude: a turno si capirebbe chi riceve l'ultimo oggetto |
 | 2026-11-22 | La discussione minima si può chiudere prima con "Apri il voto ora" (con conferma) | Richiesta di Piero; cambia la decisione della Fase 2b |
 
+| 2026-12-10 | I ritratti ora arrivano anche ai telefoni (un messaggio per foto, mandato una volta sola a ogni telefono); cambia la decisione "solo sul master" del 2026-11-21 | Richiesta di Piero (foto al posto degli stemmi nelle scelte) |
+| 2026-12-10 | Stesso QR della stessa stanza: si rientra con la stessa identità; stanza diversa: nome e foto vecchi cancellati | Richiesta di Piero; la stessa stanza serve per i rientri dopo la sospensione |
+| 2026-12-10 | Se lo stesso giocatore si collega da due pagine vince la più recente, la vecchia si ferma con un pulsante "Gioca da qui" | Decisione minore di Claude: probabile causa del "ciclo continuo" su Android (non riprodotto in locale) |
+| 2026-12-10 | Mappa del Tesoro: griglia 4×4, 8 indizi veri e 4 falsi assegnati "a posti" come nella Cripta; vale la casella più votata (parità: niente); accanto (anche in diagonale) metà premio | Decisione minore di Claude |
+| 2026-12-10 | Torre di Pietre: 5 piani al massimo, rischio 5% + 5% per piano + 15% per tremore (massimo 95%); voto salire/incassare a maggioranza di chi vota, parità = incassare; lo schermo dice quanti tremori, mai chi | Decisione minore di Claude |
+| 2026-12-10 | Passaparola: catena di al massimo 6, almeno 2 indovinano; 30 s per anello (chi non scrive passa un indizio vuoto); indizio di una parola sola di sole lettere; solo al primo si vieta di scrivere la parola (agli altri il rifiuto la rivelerebbe); vince la parola più scelta (parità: niente) | Decisione minore di Claude |
+| 2026-12-10 | Sentinella: 14 apparizioni (circa 6 stemmi su 10), 0,9 s ciascuna; giusto = stemma toccato o teschio lasciato; premio pieno dal 90% di media, metà dal 75%; chi non manda nulla vale come "non ha toccato niente" | Decisione minore di Claude |
+
 ## Decisioni aperte
 
 - Nome definitivo del gioco (provvisorio: Il Castello dei Traditori)
@@ -334,6 +362,11 @@ Fase 0 — Prototipo di connessione: **completata il 2026-11-21** (prova con 3 t
 
 ## Problemi noti
 
+- Dicembre: **foto da Android in "ciclo continuo"**: causa non riprodotta in locale. Le correzioni
+  coprono la causa più probabile (due pagine con la stessa identità che si rubano il posto) e
+  alleggeriscono la foto. Da verificare sui telefoni veri, con fotocamera e galleria.
+- Dicembre: i giochi nuovi a tempo sul telefono (Sentinella, come le Torce) non funzionano bene in
+  una scheda del browser nascosta: il browser rallenta i timer. Sui telefoni veri lo schermo è acceso.
 - Fase 4: **blocco schermo**: probabile causa del problema della seconda prova: i telefoni già usati
   rientrano da soli all'apertura (token salvato), senza un tocco; iPhone/Safari concede il blocco
   solo dentro un tocco, quindi restava spento. Ora si riprende al primo tocco sulla pagina e ogni
@@ -404,6 +437,37 @@ Fase 0 — Prototipo di connessione: **completata il 2026-11-21** (prova con 3 t
   WebRTC non sempre avvisa subito della chiusura.
 - Piano B: da GitHub Pages (https) il server di aggancio personale deve essere raggiungibile in
   https/wss. Un PeerServer su un PC di casa in semplice http non funziona senza un certificato.
+
+## Checklist dopo la prova di dicembre — da fare con i telefoni veri
+
+Prima
+1. Push su GitHub Pages; sul master **Ctrl+F5**, sui telefoni ricaricate la pagina.
+
+Correzioni
+2. **Foto da Android**: un Android entra con la foto **scattata** dalla fotocamera, un altro con una
+   foto **scelta dalla galleria**. Il telefono deve entrare e restare dentro (niente "riconnessione"
+   continua); la foto compare sulla TV.
+3. Aprite lo stesso link del giocatore in una seconda scheda dello stesso telefono: la vecchia deve
+   dire "Sei entrato da un'altra pagina" e restare ferma; "Gioca da qui" la riporta in gioco.
+4. **Seconda partita senza ricaricare il master**: finite una partita (o chiudetela) e iniziatene
+   un'altra. Le regole devono chiudersi da sole prima dei ruoli; durante le presentazioni le
+   clessidre non lampeggiano; mentre parla il narratore lo schermo non lampeggia; "Avanti" non resta
+   bloccato su "il narratore parla…".
+5. Nella **Cripta** o nella **Stima**, uno scrive lentamente mentre un altro invia: il testo del
+   primo non deve sparire.
+6. Nelle griglie del voto e della notte si vedono i **ritratti** (lo stemma solo per chi non ha la foto).
+7. Partita nuova con QR nuovo: i telefoni già usati partono **con il nome vuoto** e senza la foto vecchia.
+
+Giochi nuovi (dal master di prova si possono forzare con `?debug=1`, "Prossimo gioco")
+8. **Mappa del Tesoro**: ognuno legge il proprio indizio, si vota una casella. Il Traditore vede
+   "FALSO" sul suo. Alla fine la TV mostra il tesoro e chi ha votato cosa.
+9. **Torre di Pietre**: provate a far tremare una pietra e a salire più volte. La TV dice solo quanti
+   tremori; alla fine chi voleva salire.
+10. **Passaparola**: il primo vede la parola, gli altri solo l'indizio precedente; chi indovina sceglie
+    tra sei. Durante il gioco la TV non mostra gli indizi; alla fine tutta la catena.
+11. **Sentinella**: telefoni in mano, schermo acceso. Stemmi e teschi passano in fretta; alla fine
+    la TV mostra le percentuali con teschi toccati e stemmi mancati.
+12. Ditemi se i giochi sono troppo facili o difficili: tempi, rischi e soglie sono in `js/config/missions.js`.
 
 ## Checklist Fase 4 (spettacolo) — da fare prima o durante la seconda serata
 
