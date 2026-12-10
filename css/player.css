@@ -218,3 +218,15 @@ body:has(.is-night) .buzz-flash { background: rgba(212, 174, 74, 0.12); }
 /* Bando: la fazione arriva insieme alla TV */
 .late-reveal { animation: late-in 0.8s both; }
 @keyframes late-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- Giochi di dicembre ---- */
+.map-picks { grid-template-columns: repeat(var(--cols), 1fr); }
+.map-picks .pick { font-size: 1.1rem; padding: 0.7em 0; }
+.whisper-seen { font-size: 1.6rem; font-family: var(--font-title); color: var(--gold); text-align: center; margin: 0.4rem 0; }
+.sentinel-pad { display: grid; place-items: center; width: 100%; aspect-ratio: 1; max-height: 55vh; border-radius: 24px; border: 3px solid var(--stone-600); background: var(--stone-800); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.sentinel-pad svg { width: 65%; height: auto; }
+.sentinel-pad.is-crest { border-color: var(--gold); }
+.sentinel-pad.is-skull { border-color: var(--bad); }
+.sentinel-pad.is-hit { background: rgba(212, 174, 74, 0.25); }
+.sentinel-pad.is-wrong { background: rgba(190, 60, 60, 0.35); }
+.sentinel-count { font-family: var(--font-title); font-size: 3rem; color: var(--gold); }

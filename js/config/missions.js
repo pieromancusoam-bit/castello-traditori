@@ -98,7 +98,63 @@ export const MISSIONS = Object.freeze({
     chooseMs: 45000,    // chi non sceglie in tempo rinuncia
     openCost: 0.5,      // quota del valore del gioco tolta al montepremi se si apre
   }),
+  // ---- Dopo la prova di dicembre ----
+  map: Object.freeze({
+    title: 'La Mappa del Tesoro',
+    rules: 'Sullo schermo c\'è una mappa di sedici caselle: in una è sepolto il tesoro. Ognuno riceve un indizio sul telefono, ma gli indizi dei Traditori sono falsi. Parlatevi e votate la casella: vale quella della maggioranza. Tesoro trovato, monete piene; casella accanto, metà.',
+    playerRules: 'Leggi il tuo indizio agli altri, poi vota la casella.',
+    rows: 4,            // righe A, B, C, D
+    cols: 4,            // colonne 1..4
+    pickMs: 150000,     // tempo per discutere e votare
+    nearShare: 0.5,     // casella accanto al tesoro (anche in diagonale): metà premio
+  }),
+  tower: Object.freeze({
+    title: 'La Torre di Pietre',
+    rules: 'Costruite una torre, un piano alla volta: ogni piano vale più monete. Ognuno, in segreto, posa la sua pietra con cura oppure la fa tremare. Più tremori, più rischio che la torre crolli: se crolla, niente monete. Dopo ogni piano decidete se salire ancora o incassare.',
+    playerRules: 'Posa la pietra con cura o falla tremare. Poi: salire o incassare?',
+    floors: 5,          // piani al massimo: all'ultimo si incassa da soli
+    buildMs: 25000,     // chi non sceglie in tempo posa con cura
+    decideMs: 30000,    // chi non vota non conta; in parità si incassa
+    baseRisk: 0.05,     // rischio di crollo del primo piano, senza tremori
+    riskPerFloor: 0.05, // rischio in più per ogni piano già costruito
+    riskPerShake: 0.15, // rischio in più per ogni tremore
+    maxRisk: 0.95,
+  }),
+  whisper: Object.freeze({
+    title: 'Il Passaparola',
+    rules: 'Il primo della catena vede una parola segreta e scrive un indizio di una parola sola per il secondo, che vede solo quell\'indizio e ne scrive un altro, e così via. Chi è fuori dalla catena vede l\'ultimo indizio e indovina la parola tra sei. Alla fine si vede tutta la catena con i nomi.',
+    playerRules: 'Scrivi un indizio di una parola sola, oppure indovina la parola.',
+    chainMax: 6,        // al massimo 6 nella catena, gli altri indovinano
+    writeMs: 30000,     // tempo di ogni anello; chi non scrive passa un indizio vuoto
+    guessMs: 30000,
+    options: 6,         // parole tra cui indovinare (stessa famiglia)
+    clueMaxChars: 20,
+  }),
+  sentinel: Object.freeze({
+    title: 'La Sentinella',
+    rules: 'Sul telefono passano in fretta stemmi e teschi. Toccate solo gli stemmi del castello, mai i teschi. Conta la precisione media del gruppo. Alla fine si vedono errori e mancati, con i nomi.',
+    playerRules: 'Tocca gli stemmi, mai i teschi!',
+    items: 14,          // apparizioni in tutto
+    crestShare: 0.6,    // circa sei su dieci sono stemmi
+    showMs: 900,        // ogni apparizione resta così
+    gapMs: 450,         // pausa tra un'apparizione e l'altra
+    countdownMs: 3000,  // "Pronti…" prima della prima
+    slackMs: 5000,      // margine di rete prima che il master chiuda
+    fullFrom: 0.9,      // precisione media: da qui premio pieno
+    halfFrom: 0.75,     // da qui metà premio; sotto, niente
+  }),
 });
+
+// Parole del Passaparola: famiglie di almeno 6, le opzioni vengono dalla stessa famiglia
+export const WHISPER_WORDS = Object.freeze([
+  Object.freeze(['Cavallo', 'Gufo', 'Lupo', 'Serpente', 'Corvo', 'Orso', 'Volpe', 'Cinghiale']),
+  Object.freeze(['Spada', 'Scudo', 'Arco', 'Lancia', 'Elmo', 'Ascia', 'Balestra', 'Mazza']),
+  Object.freeze(['Pane', 'Formaggio', 'Vino', 'Miele', 'Mela', 'Zuppa', 'Arrosto', 'Torta']),
+  Object.freeze(['Fabbro', 'Cuoco', 'Giullare', 'Mercante', 'Monaco', 'Pescatore', 'Sarto', 'Mugnaio']),
+  Object.freeze(['Torre', 'Ponte', 'Pozzo', 'Cripta', 'Cappella', 'Stalla', 'Mulino', 'Prigione']),
+  Object.freeze(['Corona', 'Anello', 'Chiave', 'Candela', 'Specchio', 'Clessidra', 'Pergamena', 'Calice']),
+  Object.freeze(['Neve', 'Tempesta', 'Nebbia', 'Fulmine', 'Arcobaleno', 'Grandine', 'Vento', 'Eclissi']),
+]);
 
 // Simboli della Catena della Memoria (disegnati in js/ui/symbols.js)
 export const MEMORY_SYMBOLS = Object.freeze(['Corona', 'Spada', 'Luna', 'Torre', 'Chiave', 'Calice']);

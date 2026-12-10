@@ -361,6 +361,7 @@ test('durante il gioco le scelte altrui non cambiano né i telefoni né lo scher
       const g = s.phaseData.data.guessers;
       return input(input(s, g[0], { choice: 1 }), g[1], { choice: 3 });
     }],
+    ['map', (s) => input(input(s, 'p1', { cell: 'A1' }), 'p3', { cell: 'C4' })],
   ];
   for (const [id, play] of cases) {
     const s = play(playing(8, id));

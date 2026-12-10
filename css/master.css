@@ -496,3 +496,28 @@
 .rules-item strong { color: var(--gold); font-family: var(--font-title); font-size: 1.5em; }
 .rules-footer { display: flex; align-items: center; justify-content: flex-end; gap: 1em; }
 .rules-footer [data-rules="skip"] { margin-right: auto; }
+
+/* ---- La Mappa del Tesoro ---- */
+.map-grid { display: grid; grid-template-columns: 1.2em repeat(var(--cols), 2.4em); gap: 0.25em; justify-content: center; margin: 0.4em auto; font-size: 1.6em; }
+.map-h { display: grid; place-items: center; color: var(--gold-dim); font-weight: 700; }
+.map-cell { aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; border: 2px solid #5b4a2c; background: #3a2f1e; color: var(--text); font-weight: 700; }
+.map-cell.is-group { border-color: var(--text); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35); }
+.map-cell.is-treasure { background: var(--gold); color: #241a08; border-color: var(--gold); box-shadow: 0 0 1em rgba(212, 174, 74, 0.7); }
+
+/* ---- La Torre di Pietre ---- */
+.tower { display: flex; flex-direction: column-reverse; align-items: center; gap: 0.15em; margin: 0.4em auto; min-height: 7em; justify-content: flex-start; }
+.tower-floor { width: 7em; height: 1.1em; border-radius: 4px; background: linear-gradient(#8d8478, #5f574d); border: 2px solid #3c362f; }
+.tower-floor.is-new { animation: floorDrop 0.6s ease-out; }
+.tower.is-fallen .tower-floor { transform: rotate(var(--tilt, 8deg)) translateX(var(--shift, 0)); opacity: 0.6; }
+.tower-ground { width: 11em; height: 0.35em; background: #2c261f; border-radius: 3px; }
+@keyframes floorDrop { from { transform: translateY(-2em); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---- Il Passaparola ---- */
+.whisper-chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4em; margin: 0.5em auto; max-width: 60em; }
+.whisper-link { border: 2px solid var(--gold-dim); border-radius: 12px; padding: 0.3em 0.7em; background: rgba(0, 0, 0, 0.3); text-align: center; }
+.whisper-link.is-now { border-color: var(--gold); box-shadow: 0 0 0.8em rgba(212, 174, 74, 0.5); }
+.whisper-link.is-secret { background: var(--gold); color: #241a08; }
+.whisper-link strong { display: block; font-size: 1.3em; }
+.whisper-link small { color: var(--text-muted, #bbb); }
+.whisper-link.is-secret small { color: #241a08; }
+.whisper-arrow { color: var(--gold-dim); font-size: 1.5em; }

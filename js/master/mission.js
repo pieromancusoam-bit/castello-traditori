@@ -32,6 +32,7 @@ export function missionAdvanceLabel(st) {
         case 'bridge': return 'Chiudi le scelte';
         case 'auction': return "Chiudi l'asta";
         case 'letter': return 'Chiudi la scelta';
+        case 'map': return 'Scava!';
         default: return 'Avanti';
       }
     case 'result': return st.slot < st.perDay ? 'Prossimo gioco' : 'Tabellone';
@@ -62,6 +63,7 @@ function introHtml(st, def, nameOf) {
   if (st.id === 'crypt') extra = `<p class="muted">Un codice di ${m.digits} cifre · monete per ogni cifra giusta</p>`;
   if (st.id === 'bridge') extra = `<p class="lead">Sul ponte: ${names(m.pair, nameOf)}.</p>`;
   if (st.id === 'letter') extra = `<p class="lead">La lettera è per ${names([m.keeperId], nameOf)}.</p>`;
+  if (st.id === 'map') extra = mapGridHtml(m.rows, m.cols);
   let stake = `<p class="stake">In palio <strong>${coins(st.value)}</strong> monete</p>`;
   if (st.id === 'auction') stake = `<p class="stake">All'asta: <strong>uno Scudo</strong>. Offerte fino a ${coins(m.maxBid)} monete del montepremi.</p>`;
   if (st.id === 'letter') stake = `<p class="stake">Rinuncia: <strong>+${coins(st.value)}</strong> · Apre: <strong>−${coins(m.cost)}</strong> monete</p>`;
@@ -134,6 +136,10 @@ function playHtml(st, nameOf) {
     case 'auction':
       return `<p class="lead">Offerte segrete per lo Scudo: il montepremi pagherà il prezzo.</p>
         ${progress(m.bidCount, m.playerCount, 'hanno offerto')}`;
+    case 'map':
+      return `${mapGridHtml(m.rows, m.cols)}
+        <p class="lead">Leggete ad alta voce i vostri indizi e votate la casella. Qualcuno mente.</p>
+        ${progress(m.votedCount, m.playerCount, 'hanno votato')}`;
     case 'letter':
       return `<div class="letter-seal" aria-hidden="true"></div>
         <p class="lead">${names([m.keeperId], nameOf)} tiene in mano la lettera sigillata. Aprirla o rinunciare?</p>`;
@@ -184,6 +190,15 @@ function traceHtml(st, nameOf) {
         <ul class="trace-list">${d.guessList.map((x) => `<li class="${x.choice === d.correctIndex ? '' : 'is-flag'}"><span>${nm(x.id)}</span><small>${x.choice === null ? 'nessuna scelta' : esc(d.options[x.choice])}</small></li>`).join('')}</ul>`;
     case 'crypt':
       return `<ul class="trace-list">${d.typed.map((x) => `<li class="${x.value === d.solution ? '' : 'is-flag'}"><span>${nm(x.id)}</span><strong>${x.value === null ? '—' : esc(x.value)}</strong></li>`).join('')}</ul>`;
+    case 'map': {
+      const count = {};
+      d.cells.forEach((x) => { if (x.cell) count[x.cell] = (count[x.cell] || 0) + 1; });
+      return `${mapGridHtml(d.rows, d.cols, (cell) => ({
+        cls: [cell === d.treasure ? 'is-treasure' : '', cell === d.groupCell ? 'is-group' : ''].join(' '),
+        text: count[cell] ? String(count[cell]) : '',
+      }))}
+        <ul class="trace-list">${d.cells.map((x) => `<li class="${x.cell === d.treasure ? '' : 'is-flag'}"><span>${nm(x.id)}</span><strong>${x.cell ? esc(x.cell) : '—'}</strong></li>`).join('')}</ul>`;
+    }
     case 'bridge':
       return `<ul class="trace-list">${d.pair.map((x) => `<li class="${x.trust ? '' : 'is-flag'}"><span>${nm(x.id)}</span><strong>${x.trust ? 'Fidarsi' : 'Tradire'}</strong></li>`).join('')}</ul>`;
     default:
@@ -207,6 +222,7 @@ function resultHtml(st, nameOf) {
     bridge: () => (d.betrayerId ? `${nameOf(d.betrayerId)} ha tradito e prende un oggetto, in segreto.` : d.pair.every((x) => x.trust) ? 'Si sono fidati entrambi.' : 'Hanno tradito entrambi: nessuno prende niente.'),
     auction: () => (d.sold ? `Lo Scudo è stato venduto per ${coins(d.price)} monete. Chi l'ha comprato? Il castello non lo dirà.` : 'Nessuna offerta: lo Scudo resta al castello.'),
     letter: () => (d.opened ? `${nameOf(d.keeperId)} ha aperto la lettera e ha preso un oggetto.` : `${nameOf(d.keeperId)} ha rinunciato alla lettera.`),
+    map: () => `Il tesoro era in ${d.treasure}. ${MAP_OUTCOME[d.outcome](d.groupCell)}`,
   };
   let verdict = r.coins > 0
     ? `<p class="coins-won">+${coins(r.coins)} <span>monete</span></p>`
@@ -220,6 +236,27 @@ function resultHtml(st, nameOf) {
       ${chestNote}${gift}
       <div class="trace">${traceHtml(st, nameOf)}</div>
     </div>`;
+}
+
+const MAP_OUTCOME = {
+  found: () => 'Il gruppo l\'ha trovato!',
+  near: (g) => `Il gruppo ha scavato in ${g}, proprio accanto.`,
+  miss: (g) => `Il gruppo ha scavato in ${g}: lontano.`,
+  none: () => 'Il gruppo non si è messo d\'accordo su una casella.',
+};
+
+// Griglia della Mappa del Tesoro; fill(cell) -> { cls, text } per il risultato
+export function mapGridHtml(rows, cols, fill = () => ({ cls: '', text: '' })) {
+  const head = `<span></span>${Array.from({ length: cols }, (_, c) => `<span class="map-h">${c + 1}</span>`).join('')}`;
+  const body = Array.from({ length: rows }, (_, r) => {
+    const letter = 'ABCDEFGH'[r];
+    return `<span class="map-h">${letter}</span>${Array.from({ length: cols }, (_, c) => {
+      const cell = `${letter}${c + 1}`;
+      const f = fill(cell);
+      return `<span class="map-cell ${f.cls}">${esc(f.text)}</span>`;
+    }).join('')}`;
+  }).join('');
+  return `<div class="map-grid" style="--cols:${cols}">${head}${body}</div>`;
 }
 
 // ---------------- Tabellone ----------------

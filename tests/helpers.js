@@ -188,6 +188,9 @@ function missionInputs(s, r, live) {
       return d.players.filter((id) => d.bids[id] === undefined).map((id) => input(id, { bid: r.int(d.maxBid + 1) }));
     case 'letter':
       return d.opened === null ? [input(d.keeperId, { open: r.next() < 0.5 })] : [];
+    case 'map':
+      return d.players.filter((id) => d.votes[id] === undefined)
+        .map((id) => input(id, { cell: r.next() < 0.4 ? d.treasure : `${'ABCD'[r.int(4)]}${1 + r.int(4)}` }));
     default:
       return [];
   }

@@ -46,8 +46,26 @@ export function missionHtml(v, ui, nameOf, confirmHtml) {
     case 'bridge': return head + bridgeHtml(m, ui, nameOf, confirmHtml);
     case 'auction': return head + auctionHtml(m, ui, v);
     case 'letter': return head + letterHtml(m, ui, nameOf, confirmHtml);
+    case 'map': return head + mapHtml(m, ui, confirmHtml);
     default: return head;
   }
+}
+
+// ---- Dopo la prova di dicembre ----
+
+function mapHtml(m, ui, confirmHtml) {
+  if (!m.plays) return '<p class="big">Il gruppo sta cercando il tesoro.</p>';
+  const card = `<div class="trial-card ${m.fake ? 'is-fake' : ''}"><p class="kicker">Il tuo indizio${m.fake ? ' · FALSO' : ''}</p><h2>${esc(m.clue)}</h2></div>
+    ${m.fake ? '<p class="turned small">Sei un Traditore: questo indizio è falso. Leggilo o cambialo, come ti conviene.</p>' : '<p class="muted small">Leggilo agli altri. Attenzione: qualcuno ha un indizio falso.</p>'}`;
+  if (!m.canPick) return `${card}<p class="big">Hai votato ${esc(m.myCell)}.</p><p class="muted">In attesa degli altri…</p>`;
+  const letters = 'ABCDEFGH'.slice(0, m.rows);
+  const cells = [...letters].map((l) => Array.from({ length: m.cols }, (_, c) => {
+    const cell = `${l}${c + 1}`;
+    return `<button class="btn pick ${ui.pending?.value === cell ? 'is-pending' : ''}" data-pick="${cell}" data-kind="map">${cell}</button>`;
+  }).join('')).join('');
+  return `${card}<p>Dove scaviamo?</p>
+    <div class="pos-grid map-picks" style="--cols:${m.cols}">${cells}</div>
+    ${ui.pending ? confirmHtml(ui, `Votare la casella <strong>${esc(ui.pending.value)}</strong>?`) : ''}`;
 }
 
 // ---- Fase 3 ----
@@ -230,6 +248,7 @@ function resultHtml(st, def, v, nameOf) {
     bridge: () => (d.betrayerId ? `${nameOf(d.betrayerId)} ha tradito.` : d.pair.every((x) => x.trust) ? 'Si sono fidati entrambi.' : 'Hanno tradito entrambi.'),
     auction: () => (d.sold ? `Scudo venduto per ${coins(d.price)} monete.` : 'Nessuna offerta.'),
     letter: () => (d.opened ? `${nameOf(d.keeperId)} ha aperto la lettera.` : `${nameOf(d.keeperId)} ha rinunciato alla lettera.`),
+    map: () => `Il tesoro era in ${d.treasure}${d.groupCell ? `; il gruppo ha scavato in ${d.groupCell}` : ''}.`,
   };
   let mine = '';
   if (st.id === 'torches') {

@@ -205,6 +205,7 @@ export function createGameScreen(root, client) {
     if (p.kind === 'messenger') send(A.MISSION_INPUT, { choice: Number(p.value) });
     if (p.kind === 'bridge') send(A.MISSION_INPUT, { choice: p.value });
     if (p.kind === 'letter') send(A.MISSION_INPUT, { open: p.value === 'open' });
+    if (p.kind === 'map') send(A.MISSION_INPUT, { cell: p.value });
     if (p.kind === 'offer') send(A.SEDUCTION_ANSWER, { accept: p.value === 'yes' });
     if (p.kind === 'vision') send(A.NIGHT_VISION, { targetId: p.value }).then(() => { ui.vision = false; render(); });
     if (p.kind === 'swap') send(A.NIGHT_SWAP, { targetId: p.value === 'keep' ? null : p.value });
