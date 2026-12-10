@@ -42,6 +42,8 @@ export const NET = Object.freeze({
   photoQuality: 0.72,
   photoMinQuality: 0.35,
   photoMaxChars: 12000,
-  // Tentativi automatici di reinvio del ritratto dopo un rientro (per caricamento di pagina)
+  // Tentativi automatici di reinvio del ritratto dopo un rientro (per stanza, anche tra ricariche)
   photoAutoRetries: 2,
+  // Larghezza a cui si decodifica la foto prima del ritaglio (meno memoria sui telefoni)
+  photoDecodeWidth: 480,
 });

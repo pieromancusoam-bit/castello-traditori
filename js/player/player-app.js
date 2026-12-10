@@ -35,7 +35,10 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
     myPhoto = null;
     store.remove(KEYS.myPhoto);
   }
-  let photoState = { sending: false, rejected: false, msg: '', autoTries: 0 };
+  // Reinvii automatici contati per stanza in sessionStorage: una pagina che si ricarica
+  // da sola non può rimandare la foto all'infinito
+  const triesKey = `castello:foto-reinvii:${roomCode}`;
+  let photoState = { sending: false, rejected: false, msg: '', autoTries: session.get(triesKey, 0) };
   let crestPicker = false; // griglia degli stemmi aperta
 
   const saveIdentity = (id) => store.set(KEYS.player, { roomCode, token: id.token, name: id.name });
@@ -93,10 +96,29 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
     render();
   });
 
-  // Ritratto: scatto (o scelta) -> piccolo JPEG -> master
-  root.addEventListener('change', async (e) => {
-    if (!e.target.matches('[data-act="photo-input"]')) return;
-    const file = e.target.files && e.target.files[0];
+  // Ritratto: scatto (o scelta) -> piccolo JPEG -> master.
+  // I campi file stanno fuori dalla schermata, che si ridisegna spesso: se il campo
+  // venisse sostituito mentre la fotocamera è aperta, la foto scattata andrebbe persa
+  const pickers = {
+    camera: photoInput(true),
+    gallery: photoInput(false),
+  };
+  on(root, '[data-photo]', 'click', (e, btn) => {
+    const input = pickers[btn.dataset.photo];
+    input.value = '';
+    input.click();
+  });
+  function photoInput(camera) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    if (camera) input.setAttribute('capture', 'user');
+    input.hidden = true;
+    input.addEventListener('change', () => onPhotoFile(input.files && input.files[0]));
+    document.body.appendChild(input);
+    return input;
+  }
+  async function onPhotoFile(file) {
     if (!file) return;
     photoState.msg = 'Preparo il ritratto…';
     render();
@@ -110,8 +132,9 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
       photoState.msg = 'Non riesco a usare questa foto. Riprova.';
       render();
     }
-  });
+  }
 
+      session.set(triesKey, 0);
   async function sendPhoto() {
     if (!client || !myPhoto || photoState.sending) return;
     photoState.sending = true;
@@ -138,6 +161,7 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
 
   // Con un token salvato per questa stanza si rientra subito, senza chiedere il nome
   if (sameRoom && saved.token) connect(saved.name);
+    session.set(triesKey, photoState.autoTries);
   else render();
 }
 
@@ -202,9 +226,8 @@ function renderWaiting(root, client, myPhoto, photoMsg, crestPicker) {
       <p class="muted">${v.connectedCount} ${v.connectedCount === 1 ? 'giocatore collegato' : 'giocatori collegati'}</p>
       <div class="my-portrait">
         <div class="mini-frame">${myPhoto ? `<img src="${esc(myPhoto)}" alt="Il tuo ritratto">` : mine ? avatarSvg(mine) : `<span>${esc(initials)}</span>`}</div>
-        <label class="btn btn-secondary btn-block">${myPhoto ? 'Cambia ritratto' : 'Scatta il tuo ritratto'}
-          <input type="file" accept="image/*" capture="user" data-act="photo-input" hidden>
-        </label>
+        <button class="btn btn-secondary btn-block" data-photo="camera">${myPhoto ? 'Cambia ritratto' : 'Scatta il tuo ritratto'}</button>
+        <button class="btn btn-ghost btn-small" data-photo="gallery">Scegli dalla galleria</button>
         <p class="muted small">${esc(photoMsg || 'Facoltativo. La foto va solo allo schermo principale.')}</p>
       </div>
       <div class="my-crest">

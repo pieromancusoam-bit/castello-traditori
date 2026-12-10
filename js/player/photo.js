@@ -5,8 +5,13 @@ import { NET } from '../config/net-config.js';
 import { isValidPhoto } from '../net/protocol.js';
 
 async function loadImage(file) {
-  // createImageBitmap rispetta l'orientamento EXIF nei browser recenti
+  // createImageBitmap rispetta l'orientamento EXIF nei browser recenti.
+  // Prima si chiede l'immagine già ridotta: le foto dei telefoni Android (50 MP e oltre)
+  // decodificate intere occupano centinaia di MB e possono far chiudere la pagina
   if (window.createImageBitmap) {
+    try {
+      return await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: NET.photoDecodeWidth, resizeQuality: 'high' });
+    } catch { /* browser senza riduzione: si prova senza */ }
     try {
       return await createImageBitmap(file, { imageOrientation: 'from-image' });
     } catch { /* si prova con <img> */ }
