@@ -11,6 +11,8 @@ const watch = '<p class="muted">Guarda lo schermo principale.</p>';
 export function missionHtml(v, ui, nameOf, confirmHtml) {
   const st = v.step;
   const def = MISSIONS[st.id];
+  // Telefono con la versione vecchia in cache: non conosce il gioco nuovo
+  if (!def) return '<h1>Gioco nuovo</h1><p class="big">Questo telefono ha una versione vecchia del castello.</p><p>Ricarica la pagina per giocare.</p>';
   const m = st.mission;
   const alive = v.me.status === 'alive';
   const head = `<p class="kicker">Gioco ${st.slot} di ${st.perDay}${st.double ? ' · Doppia posta' : ''}</p><h1>${esc(def.title)}</h1>`;
