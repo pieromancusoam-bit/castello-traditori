@@ -16,7 +16,7 @@ export function countdownHtml(cls = '') {
   </div>`;
 }
 
-// leftFn() -> { left, total } oppure null. Restituisce la funzione per fermarla.
+// leftFn() -> { left, total } oppure null. Restituisce la funzione per fermarla (con .tick).
 export function runCountdown(root, leftFn) {
   const tick = () => {
     const el = root.querySelector('.countdown');
@@ -31,5 +31,8 @@ export function runCountdown(root, leftFn) {
   };
   tick();
   const handle = setInterval(tick, 250);
-  return () => clearInterval(handle);
+  const stop = () => clearInterval(handle);
+  // Dopo un ridisegno la clessidra nasce nascosta: stop.tick() la rimette subito (niente lampeggio)
+  stop.tick = tick;
+  return stop;
 }

@@ -101,7 +101,7 @@ export function createGameScreen(root, client) {
       ui.timer = { key: t.key, ms: t.ms, start: Date.now() - Math.max(0, t.ms - left) };
     }
   }
-  runCountdown(root, () => (ui.timer ? { left: ui.timer.ms - (Date.now() - ui.timer.start), total: ui.timer.ms } : null));
+  const countdown = runCountdown(root, () => (ui.timer ? { left: ui.timer.ms - (Date.now() - ui.timer.start), total: ui.timer.ms } : null));
 
   // ---- Vibrazioni: cambio di fase e tempo quasi scaduto (uguali per tutti) ----
   let lastView = null;
@@ -305,6 +305,7 @@ export function createGameScreen(root, client) {
     }
     const log = root.querySelector('.chat-log');
     if (log) log.scrollTop = log.scrollHeight;
+    countdown.tick();
   }
 
   return render;
