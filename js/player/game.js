@@ -5,6 +5,7 @@ import { A, FINAL_CHOICES } from '../engine/actions.js';
 import { esc, on } from '../ui/dom.js';
 import { missionHtml } from './mission.js';
 import { countdownHtml, runCountdown } from '../ui/countdown.js';
+import { morphInto } from '../ui/morph.js';
 import { coins } from '../ui/format.js';
 import { inventoryButtonHtml, inventoryHtml, itemHintHtml, giftHtml } from './inventory.js';
 import { EVENTS } from '../config/game-config.js';
@@ -262,7 +263,8 @@ export function createGameScreen(root, client) {
     if (!v) return;
     const m = v.step.mission || {};
     const key = `${v.phase}|${v.day}|${v.step.stage || ''}|${v.step.round || ''}|${m.sub || ''}|${m.index ?? ''}`;
-    if (key !== ui.stepKey) {
+    const newStep = key !== ui.stepKey;
+    if (newStep) {
       ui.stepKey = key;
       stepStart = Date.now();
       ui.pending = null;
@@ -278,13 +280,18 @@ export function createGameScreen(root, client) {
     syncTimer(v);
     syncTorch(v);
 
-    // Il testo che si sta scrivendo in chat sopravvive al ridisegno
-    const chatInput = root.querySelector('[data-act="chat"] input');
-    const draft = chatInput ? chatInput.value : '';
-    const hadFocus = chatInput && document.activeElement === chatInput;
+    // Il testo che si sta scrivendo (chat, codice, stima, offerta) sopravvive al ridisegno
+    const drafts = new Map();
+    if (!newStep) {
+      root.querySelectorAll('form[data-act] input').forEach((inp) => {
+        if (inp.value) drafts.set(inp.form.dataset.act, inp.value);
+      });
+    }
+    const active = document.activeElement;
+    const typing = !newStep && active && root.contains(active) && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
 
     const night = v.phase === 'night';
-    root.innerHTML = `
+    const html = `
       <section class="player-screen game-screen phase-${esc(v.phase)} ${night ? 'is-night' : ''}">
         <header class="game-top">
           <span>${v.day ? `Giorno ${v.day}` : 'Il castello'}</span>
@@ -297,12 +304,14 @@ export function createGameScreen(root, client) {
         ${ui.error ? `<p class="form-error" role="alert">${esc(ui.error)}</p>` : ''}
         ${v.phase === 'roles' ? '' : roleCardHtml(v, ui, true)}
       </section>`;
+    // Chi sta scrivendo non perde campo, cursore e tastiera: si cambia solo ciò che serve
+    if (typing) morphInto(root, html);
+    else root.innerHTML = html;
 
-    const newInput = root.querySelector('[data-act="chat"] input');
-    if (newInput) {
-      newInput.value = draft;
-      if (hadFocus) newInput.focus();
-    }
+    root.querySelectorAll('form[data-act] input').forEach((inp) => {
+      const d = drafts.get(inp.form.dataset.act);
+      if (d && !inp.value) inp.value = d;
+    });
     const log = root.querySelector('.chat-log');
     if (log) log.scrollTop = log.scrollHeight;
     countdown.tick();
