@@ -167,3 +167,62 @@ test('Torre: lo schermo dice quanti tremori, mai chi; incassare a metà vale la 
   assert.deepEqual(det.rounds[0].climbIds, ['p1', 'p2', 'p3']);
   assert.deepEqual(det.rounds[0].stayIds, ['p4', 'p5', 'p6']);
 });
+
+// ---------------- Il Passaparola ----------------
+
+import { chainLength } from '../js/engine/missions/whisper.js';
+
+test('Passaparola: almeno due indovinano, al massimo sei nella catena', () => {
+  assert.equal(chainLength(5), 3);
+  assert.equal(chainLength(8), 6);
+  assert.equal(chainLength(16), MISSIONS.whisper.chainMax);
+});
+
+test('Passaparola: ognuno vede solo la parola o l\'indizio precedente; lo schermo non vede indizi', () => {
+  let s = playing(7, 'whisper');
+  const d = s.phaseData.data;
+  const [a, b, c] = d.chain;
+  const g = d.guessers[0];
+  assert.equal(viewFor(s, a).step.mission.secret, d.word);
+  for (const id of s.order.filter((x) => x !== a)) {
+    assert.ok(!JSON.stringify(viewFor(s, id).step.mission).includes(`"${d.word}"`), `${id} non vede la parola`);
+  }
+  // Solo chi è di turno scrive; niente parola segreta né frasi
+  assert.equal(rejected(s, { type: A.MISSION_INPUT, playerId: b, payload: { clue: 'Bosco' } }), REJECT.NOT_ALLOWED);
+  assert.equal(rejected(s, { type: A.MISSION_INPUT, playerId: a, payload: { clue: 'due parole' } }), REJECT.INVALID_PAYLOAD);
+  assert.equal(rejected(s, { type: A.MISSION_INPUT, playerId: a, payload: { clue: d.word.toUpperCase() } }), REJECT.INVALID_PAYLOAD);
+  s = input(s, a, { clue: 'Bosco' });
+  assert.equal(viewFor(s, b).step.mission.seen, 'Bosco');
+  assert.equal(viewFor(s, c).step.mission.seen, null);
+  assert.equal(viewFor(s, a).step.mission.myClue, 'Bosco');
+  assert.ok(!JSON.stringify(viewForMaster(s)).includes('Bosco'), 'lo schermo non vede gli indizi');
+  assert.ok(!JSON.stringify(viewFor(s, g)).includes('Bosco'), 'chi indovina non vede gli indizi di mezzo');
+  s = expire(s); // b non scrive: indizio vuoto
+  assert.equal(viewFor(s, c).step.mission.seen, null);
+  while (s.phaseData.data.sub === 'write') s = input(s, s.phaseData.data.chain[s.phaseData.data.at], { clue: 'Ferro' });
+  assert.equal(viewFor(s, g).step.mission.lastClue, 'Ferro');
+  assert.equal(viewFor(s, a).step.mission.lastClue, null);
+  assert.equal(viewForMaster(s).step.mission.options.length, MISSIONS.whisper.options);
+});
+
+test('Passaparola: vince la parola più scelta da chi indovina; alla fine la catena con i nomi', () => {
+  const finish = (pickOf) => {
+    let s = playing(10, 'whisper');
+    while (s.phaseData.data.sub === 'write') s = input(s, s.phaseData.data.chain[s.phaseData.data.at], { clue: 'Fuoco' });
+    const d = s.phaseData.data;
+    const right = d.options.indexOf(d.word);
+    d.guessers.forEach((id, i) => { if (s.phaseData.stage === 'play') s = input(s, id, { pick: pickOf(i, right) }); });
+    return s;
+  };
+  let s = finish((i, right) => (i < 3 ? right : (right + 1) % 6)); // 10 giocatori: 6 in catena, 4 indovini, 3 giusti
+  assert.equal(s.phaseData.stage, 'result');
+  assert.equal(s.phaseData.result.coins, V);
+  const det = s.phaseData.result.detail;
+  assert.equal(det.links.length, chainLength(10));
+  assert.ok(det.links.every((x) => x.clue === 'Fuoco'));
+  assert.equal(det.guessed.filter((x) => x.word === det.word).length, 3);
+
+  s = finish((i, right) => (i < 2 ? right : (right + 1) % 6)); // 2 a 2: parità
+  assert.equal(s.phaseData.result.detail.groupWord, null);
+  assert.equal(s.phaseData.result.coins, 0);
+});

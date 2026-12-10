@@ -206,6 +206,7 @@ export function createGameScreen(root, client) {
     if (p.kind === 'bridge') send(A.MISSION_INPUT, { choice: p.value });
     if (p.kind === 'letter') send(A.MISSION_INPUT, { open: p.value === 'open' });
     if (p.kind === 'map') send(A.MISSION_INPUT, { cell: p.value });
+    if (p.kind === 'whisper') send(A.MISSION_INPUT, { pick: Number(p.value) });
     if (p.kind === 'tower') send(A.MISSION_INPUT, { stone: p.value });
     if (p.kind === 'tower-vote') send(A.MISSION_INPUT, { climb: p.value === 'up' });
     if (p.kind === 'offer') send(A.SEDUCTION_ANSWER, { accept: p.value === 'yes' });
@@ -245,6 +246,11 @@ export function createGameScreen(root, client) {
       e.preventDefault();
       const code = e.target.querySelector('input').value.trim();
       if (/^\d+$/.test(code)) send(A.MISSION_INPUT, { code });
+    }
+    if (e.target.matches('[data-act="whisper"]')) {
+      e.preventDefault();
+      const clue = e.target.querySelector('input').value.trim();
+      if (clue) send(A.MISSION_INPUT, { clue });
     }
     if (e.target.matches('[data-act="auction"]')) {
       e.preventDefault();

@@ -365,6 +365,11 @@ test('durante il gioco le scelte altrui non cambiano né i telefoni né lo scher
     }],
     ['map', (s) => input(input(s, 'p1', { cell: 'A1' }), 'p3', { cell: 'C4' })],
     ['tower', (s) => input(input(s, 'p1', { stone: 'shake' }), 'p3', { stone: 'care' })],
+    ['whisper', (s) => {
+      while (s.phaseData.data.sub === 'write') s = input(s, s.phaseData.data.chain[s.phaseData.data.at], { clue: 'Notte' });
+      const g = s.phaseData.data.guessers;
+      return input(s, g[0], { pick: 1 });
+    }],
   ];
   for (const [id, play] of cases) {
     const s = play(playing(8, id));

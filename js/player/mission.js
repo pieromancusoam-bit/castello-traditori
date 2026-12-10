@@ -23,6 +23,7 @@ export function missionHtml(v, ui, nameOf, confirmHtml) {
     if (st.id === 'trial') mine = `<div class="trial-card"><h2>${esc(m.title)}</h2><p>${esc(m.text)}</p></div>`;
     if (st.id === 'messenger') mine = m.isMessenger ? '<p class="big">Sei tu il messaggero!</p>' : `<p class="big">Il messaggero è ${esc(nameOf(m.messengerId))}.</p>`;
     if (st.id === 'bridge') mine = m.inPair ? '<p class="big">Sei sul ponte!</p>' : `<p class="big">Sul ponte: ${m.pair.map((id) => esc(nameOf(id))).join(' e ')}.</p>`;
+    if (st.id === 'whisper') mine = m.inChain ? `<p class="big">Sei il numero ${m.myPlace} della catena.</p>` : '<p class="big">Tu indovini: aspetta l\'ultimo indizio.</p>';
     if (st.id === 'letter') mine = m.isKeeper ? '<p class="big">La lettera è per te.</p>' : `<p class="big">La lettera è per ${esc(nameOf(m.keeperId))}.</p>`;
     let stake = `<p class="stake">In palio ${coins(st.value)} monete</p>`;
     if (st.id === 'auction') stake = '<p class="stake">All\'asta: uno Scudo</p>';
@@ -48,6 +49,7 @@ export function missionHtml(v, ui, nameOf, confirmHtml) {
     case 'letter': return head + letterHtml(m, ui, nameOf, confirmHtml);
     case 'map': return head + mapHtml(m, ui, confirmHtml);
     case 'tower': return head + towerHtml(m, ui, confirmHtml);
+    case 'whisper': return head + whisperHtml(m, ui, nameOf, confirmHtml);
     default: return head;
   }
 }
@@ -67,6 +69,29 @@ function mapHtml(m, ui, confirmHtml) {
   return `${card}<p>Dove scaviamo?</p>
     <div class="pos-grid map-picks" style="--cols:${m.cols}">${cells}</div>
     ${ui.pending ? confirmHtml(ui, `Votare la casella <strong>${esc(ui.pending.value)}</strong>?`) : ''}`;
+}
+
+function whisperHtml(m, ui, nameOf, confirmHtml) {
+  if (m.sub === 'write') {
+    if (m.myTurn) {
+      const seen = m.secret
+        ? `<p class="kicker">La parola segreta</p><p class="whisper-seen">${esc(m.secret)}</p><p class="muted small">Non scriverla: dai un indizio di una parola sola.</p>`
+        : `<p class="kicker">L'indizio che ti arriva</p><p class="whisper-seen">${m.seen ? esc(m.seen) : '(nessun indizio)'}</p><p class="muted small">Indovina la parola e passa un nuovo indizio, di una parola sola.</p>`;
+      return `${seen}<form class="estimate-form" data-act="whisper" autocomplete="off">
+          <input type="text" maxlength="${m.maxChars}" required placeholder="Il tuo indizio" autocapitalize="sentences" autocorrect="off" spellcheck="false">
+          <button class="btn btn-primary" type="submit" ${ui.busy ? 'disabled' : ''}>Passa</button>
+        </form>`;
+    }
+    if (m.wrote) return `<p class="big">Hai passato: ${m.myClue ? esc(m.myClue) : '(nessun indizio)'}.</p><p class="muted">Ora sta scrivendo ${esc(nameOf(m.writerId))}.</p>`;
+    if (m.inChain) return `<p class="big">Sei il numero ${m.myPlace} della catena.</p><p class="muted">Ora sta scrivendo ${esc(nameOf(m.writerId))}. Tieniti pronto.</p>`;
+    return `<p class="big">Sta scrivendo ${esc(nameOf(m.writerId))}.</p><p class="muted">Quando la catena finisce, tocca a te indovinare.</p>`;
+  }
+  if (!m.guesser) return '<p class="big">Gli altri stanno indovinando la parola.</p><p class="muted">Alla fine si vedrà tutta la catena.</p>';
+  const clue = `<p class="kicker">L'ultimo indizio</p><p class="whisper-seen">${m.lastClue ? esc(m.lastClue) : '(nessun indizio)'}</p>`;
+  if (!m.canPick) return `${clue}<p class="big">Hai scelto: ${esc(m.myPick || '—')}.</p><p class="muted">In attesa degli altri…</p>`;
+  return `${clue}<p>Qual era la parola?</p>
+    <div class="final-choices">${m.options.map((w, i) => `<button class="btn btn-secondary btn-block ${ui.pending?.value === String(i) ? 'is-pending' : ''}" data-pick="${i}" data-kind="whisper">${esc(w)}</button>`).join('')}</div>
+    ${ui.pending ? confirmHtml(ui, `La parola era <strong>${esc(m.options[Number(ui.pending.value)])}</strong>?`) : ''}`;
 }
 
 function towerHtml(m, ui, confirmHtml) {
@@ -277,6 +302,7 @@ function resultHtml(st, def, v, nameOf) {
     auction: () => (d.sold ? `Scudo venduto per ${coins(d.price)} monete.` : 'Nessuna offerta.'),
     letter: () => (d.opened ? `${nameOf(d.keeperId)} ha aperto la lettera.` : `${nameOf(d.keeperId)} ha rinunciato alla lettera.`),
     map: () => `Il tesoro era in ${d.treasure}${d.groupCell ? `; il gruppo ha scavato in ${d.groupCell}` : ''}.`,
+    whisper: () => `La parola era «${d.word}»${d.groupWord ? `; il gruppo ha scelto «${d.groupWord}»` : ''}.`,
     tower: () => (d.fell ? 'La torre è crollata.' : `Incassat${d.floor === 1 ? 'o 1 piano' : `i ${d.floor} piani`} su ${d.floors}.`),
   };
   let mine = '';

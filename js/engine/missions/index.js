@@ -15,10 +15,11 @@ import auction from './auction.js';
 import letter from './letter.js';
 import map from './map.js';
 import tower from './tower.js';
+import whisper from './whisper.js';
 
 export const MISSION_MODULES = Object.freeze({
   chest, riddle, torches, trial, estimate, memory, chronology, messenger, crypt, bridge, auction, letter,
-  map, tower,
+  map, tower, whisper,
 });
 export const MISSION_IDS = Object.freeze(Object.keys(MISSION_MODULES));
 
