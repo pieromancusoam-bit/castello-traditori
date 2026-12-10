@@ -41,7 +41,7 @@ export default {
     if (d.opened !== true) return { success: true, coins: value, detail: { keeperId: d.keeperId, opened: false } };
     return {
       success: false,
-      coins: -Math.floor(value * C.openCost),
+      coins: 0 - Math.floor(value * C.openCost),
       detail: { keeperId: d.keeperId, opened: true },
       gift: { playerId: d.keeperId, item: drawItem(rng) },
     };

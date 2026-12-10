@@ -41,7 +41,7 @@ export default {
     if (best === 0) return { success: false, coins: 0, detail: { price: 0, sold: false } };
     const top = d.players.filter((id) => d.bids[id] === best);
     const winner = top.length === 1 ? top[0] : rng.pick(top);
-    return { success: true, coins: -best, detail: { price: best, sold: true }, gift: { playerId: winner, item: 'shield' } };
+    return { success: true, coins: 0 - best, detail: { price: best, sold: true }, gift: { playerId: winner, item: 'shield' } };
   },
 
   masterView(s) {

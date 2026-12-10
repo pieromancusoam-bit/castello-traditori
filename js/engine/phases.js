@@ -126,11 +126,11 @@ export function finishMission(s, rng) {
   s.phaseData.result = result;
   // Doppia posta fallita: il montepremi perde il valore normale del gioco
   if (s.phaseData.double && result.coins <= 0) {
-    result.coins = -s.phaseData.value / 2;
+    result.coins = 0 - s.phaseData.value / 2;
     result.doubleLoss = true;
   }
   // Il montepremi non scende sotto zero: la perdita mostrata è quella vera
-  result.coins = Math.max(result.coins, -s.pot);
+  result.coins = Math.max(result.coins, 0 - s.pot); // "0 -": mai uno zero negativo (non sopravvive al JSON)
   s.pot += result.coins;
   s.missionLog.push({ day: s.day, slot: s.phaseData.slot, id: s.phaseData.id, coins: result.coins });
   if (result.gift) {
