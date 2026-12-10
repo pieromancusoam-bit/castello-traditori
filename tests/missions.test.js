@@ -346,6 +346,7 @@ function scrambleOthers(s, pid) {
     if (d.positions && d.positions[id] !== undefined) d.positions[id] = (d.positions[id] % d.players.length) + 1;
     if (d.stones && d.stones[id]) d.stones[id] = d.stones[id] === 'care' ? 'shake' : 'care';
     if (d.climb && d.climb[id] !== undefined) d.climb[id] = !d.climb[id];
+    if (d.taps && d.taps[id]) d.taps[id] = d.taps[id].length ? [] : [0];
   }
   return c;
 }
@@ -365,6 +366,7 @@ test('durante il gioco le scelte altrui non cambiano né i telefoni né lo scher
     }],
     ['map', (s) => input(input(s, 'p1', { cell: 'A1' }), 'p3', { cell: 'C4' })],
     ['tower', (s) => input(input(s, 'p1', { stone: 'shake' }), 'p3', { stone: 'care' })],
+    ['sentinel', (s) => input(input(s, 'p1', { taps: [0, 1] }), 'p3', { taps: [2] })],
     ['whisper', (s) => {
       while (s.phaseData.data.sub === 'write') s = input(s, s.phaseData.data.chain[s.phaseData.data.at], { clue: 'Notte' });
       const g = s.phaseData.data.guessers;

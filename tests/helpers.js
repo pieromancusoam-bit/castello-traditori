@@ -188,6 +188,9 @@ function missionInputs(s, r, live) {
       return d.players.filter((id) => d.bids[id] === undefined).map((id) => input(id, { bid: r.int(d.maxBid + 1) }));
     case 'letter':
       return d.opened === null ? [input(d.keeperId, { open: r.next() < 0.5 })] : [];
+    case 'sentinel':
+      return d.players.filter((id) => d.taps[id] === undefined)
+        .map((id) => input(id, { taps: d.seq.map((x, i) => i).filter((i) => (r.next() < 0.85 ? d.seq[i] === 1 : d.seq[i] === 0)) }));
     case 'whisper':
       if (d.sub === 'write') return [input(d.chain[d.at], { clue: ['Bosco', 'Ferro', 'Fuoco', 'Notte'][r.int(4)] })];
       return d.guessers.filter((id) => d.picks[id] === undefined).map((id) => input(id, { pick: r.int(d.options.length) }));

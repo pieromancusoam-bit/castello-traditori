@@ -26,6 +26,20 @@ export function symbolSvg(index, cls = '') {
 
 export const symbolName = (index) => MEMORY_SYMBOLS[index];
 
+// La Sentinella: stemma del castello (da toccare) e teschio (da lasciare stare)
+export function sentinelSvg(crest) {
+  if (crest) {
+    return `<svg class="symbol" viewBox="0 0 100 100" role="img" aria-label="Stemma">
+      <path d="M50 8 L86 20 L86 48 C86 70 70 84 50 94 C30 84 14 70 14 48 L14 20 Z" fill="#d4ae4a" stroke="#7a5c16" stroke-width="4"/>
+      <path d="M44 26 H56 V44 H72 V56 H56 V78 H44 V56 H28 V44 H44 Z" fill="#7a1f2b"/></svg>`;
+  }
+  return `<svg class="symbol" viewBox="0 0 100 100" role="img" aria-label="Teschio">
+    <path d="M50 10 C28 10 16 26 16 44 C16 56 22 64 30 68 L30 82 L70 82 L70 68 C78 64 84 56 84 44 C84 26 72 10 50 10 Z" fill="#e8e2d4"/>
+    <ellipse cx="36" cy="46" rx="9" ry="10" fill="#1b1820"/><ellipse cx="64" cy="46" rx="9" ry="10" fill="#1b1820"/>
+    <path d="M50 56 L45 66 L55 66 Z" fill="#1b1820"/>
+    <rect x="38" y="72" width="4" height="10" fill="#1b1820"/><rect x="48" y="72" width="4" height="10" fill="#1b1820"/><rect x="58" y="72" width="4" height="10" fill="#1b1820"/></svg>`;
+}
+
 // Disegno della Stima: `count` oggetti sparsi in una griglia con un po' di disordine.
 // Le posizioni vengono dal seed: lo stesso seed dà sempre lo stesso disegno.
 export function estimateSvg({ kind, count, seed }) {

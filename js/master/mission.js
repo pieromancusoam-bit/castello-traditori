@@ -37,6 +37,7 @@ export function missionAdvanceLabel(st) {
           if (m.sub === 'build') return 'Posa le pietre';
           if (m.sub === 'shown') return m.fell || m.floor >= m.floors ? 'Risultato' : 'Salire o incassare?';
           return 'Chiudi il voto';
+        case 'sentinel': return 'Chiudi la sentinella';
         case 'whisper': return m.sub === 'write' ? 'Salta questo anello' : 'Chiudi le risposte';
         default: return 'Avanti';
       }
@@ -70,6 +71,7 @@ function introHtml(st, def, nameOf) {
   if (st.id === 'letter') extra = `<p class="lead">La lettera è per ${names([m.keeperId], nameOf)}.</p>`;
   if (st.id === 'map') extra = mapGridHtml(m.rows, m.cols);
   if (st.id === 'whisper') extra = `<p class="lead">La catena: ${m.chainIds.map((id, i) => `${i + 1}. <strong>${esc(nameOf(id))}</strong>`).join(' → ')}</p><p class="muted">Tutti gli altri indovinano.</p>`;
+  if (st.id === 'sentinel') extra = `<p class="muted">${m.items} apparizioni · premio pieno da ${m.fullPct}% di precisione media, metà da ${m.halfPct}%</p>`;
   if (st.id === 'tower') extra = `<p class="muted">${m.floors} piani al massimo · ogni piano vale ${coins(Math.round(st.value / m.floors))} monete</p>`;
   let stake = `<p class="stake">In palio <strong>${coins(st.value)}</strong> monete</p>`;
   if (st.id === 'auction') stake = `<p class="stake">All'asta: <strong>uno Scudo</strong>. Offerte fino a ${coins(m.maxBid)} monete del montepremi.</p>`;
@@ -147,6 +149,9 @@ function playHtml(st, nameOf) {
       return `${mapGridHtml(m.rows, m.cols)}
         <p class="lead">Leggete ad alta voce i vostri indizi e votate la casella. Qualcuno mente.</p>
         ${progress(m.votedCount, m.playerCount, 'hanno votato')}`;
+    case 'sentinel':
+      return `<p class="lead">Guardate il vostro telefono: toccate gli stemmi, mai i teschi!</p>
+        ${progress(m.sentCount, m.playerCount, 'hanno finito')}`;
     case 'whisper': {
       const chain = `<div class="whisper-chain">${m.chainIds.map((id, i) => `${i ? '<span class="whisper-arrow">→</span>' : ''}<span class="whisper-link ${i === m.at && m.sub === 'write' ? 'is-now' : ''}"><strong>${i + 1}</strong><small>${esc(nameOf(id))}</small></span>`).join('')}</div>`;
       if (m.sub === 'write') return `${chain}<p class="lead">Sta scrivendo ${names([m.writerId], nameOf)}. Silenzio in sala!</p>`;
@@ -229,6 +234,10 @@ function traceHtml(st, nameOf) {
       }))}
         <ul class="trace-list">${d.cells.map((x) => `<li class="${x.cell === d.treasure ? '' : 'is-flag'}"><span>${nm(x.id)}</span><strong>${x.cell ? esc(x.cell) : '—'}</strong></li>`).join('')}</ul>`;
     }
+    case 'sentinel':
+      return `<ol class="trace-list">${d.ranking.map((x) => `
+        <li class="${x.wrong || !x.sent ? 'is-flag' : ''}"><span>${nm(x.id)}</span><strong>${x.pct}%</strong>
+          <small>${[x.wrong ? `${x.wrong} ${x.wrong === 1 ? 'teschio toccato' : 'teschi toccati'}` : '', x.missed ? `${x.missed} ${x.missed === 1 ? 'stemma mancato' : 'stemmi mancati'}` : '', x.sent ? '' : 'non ha giocato'].filter(Boolean).join(' · ')}</small></li>`).join('')}</ol>`;
     case 'whisper':
       return `<div class="whisper-chain"><span class="whisper-link is-secret"><strong>${esc(d.word)}</strong><small>la parola</small></span>${d.links.map((x) => `<span class="whisper-arrow">→</span><span class="whisper-link"><strong>${x.clue ? esc(x.clue) : '—'}</strong><small>${nm(x.id)}</small></span>`).join('')}</div>
         <ul class="trace-list">${d.guessed.map((x) => `<li class="${x.word === d.word ? '' : 'is-flag'}"><span>${nm(x.id)}</span><strong>${x.word ? esc(x.word) : '—'}</strong></li>`).join('')}</ul>`;
@@ -260,6 +269,7 @@ function resultHtml(st, nameOf) {
     auction: () => (d.sold ? `Lo Scudo è stato venduto per ${coins(d.price)} monete. Chi l'ha comprato? Il castello non lo dirà.` : 'Nessuna offerta: lo Scudo resta al castello.'),
     letter: () => (d.opened ? `${nameOf(d.keeperId)} ha aperto la lettera e ha preso un oggetto.` : `${nameOf(d.keeperId)} ha rinunciato alla lettera.`),
     map: () => `Il tesoro era in ${d.treasure}. ${MAP_OUTCOME[d.outcome](d.groupCell)}`,
+    sentinel: () => `Precisione media del gruppo: ${d.avgPct}%.`,
     whisper: () => `La parola era «${d.word}». ${d.groupWord ? `Il gruppo ha scelto «${d.groupWord}».` : 'Il gruppo non si è messo d\'accordo.'}`,
     tower: () => (d.fell ? `La torre è crollata al piano ${d.floor + 1}.` : `Il gruppo ha incassato con ${d.floor} ${d.floor === 1 ? 'piano' : 'piani'} su ${d.floors}.`),
   };

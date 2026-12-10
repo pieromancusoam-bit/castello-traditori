@@ -226,3 +226,39 @@ test('Passaparola: vince la parola più scelta da chi indovina; alla fine la cat
   assert.equal(s.phaseData.result.detail.groupWord, null);
   assert.equal(s.phaseData.result.coins, 0);
 });
+
+// ---------------- La Sentinella ----------------
+
+import { scoreOf, runMs } from '../js/engine/missions/sentinel.js';
+const S = MISSIONS.sentinel;
+
+test('Sentinella: giusto è toccare uno stemma o lasciar stare un teschio', () => {
+  const seq = [1, 0, 1, 1, 0];
+  assert.deepEqual(scoreOf(seq, [0, 2, 3]), { correct: 5, wrong: 0, missed: 0, pct: 100 });
+  assert.deepEqual(scoreOf(seq, [0, 1]), { correct: 2, wrong: 1, missed: 2, pct: 40 });
+  assert.deepEqual(scoreOf(seq, undefined), { correct: 2, wrong: 0, missed: 3, pct: 40 });
+});
+
+test('Sentinella: stessa sequenza per tutti, tempo del master con margine; premio per precisione media', () => {
+  let s = playing(5, 'sentinel');
+  const seq = s.phaseData.data.seq;
+  assert.equal(seq.length, S.items);
+  for (const id of s.order) assert.deepEqual(viewFor(s, id).step.mission.seq, seq);
+  assert.equal(s.phaseData.timer.ms, runMs() + S.slackMs);
+  const perfect = seq.map((x, i) => i).filter((i) => seq[i] === 1);
+  assert.equal(rejected(s, { type: A.MISSION_INPUT, playerId: 'p2', payload: { taps: [0, 0] } }), REJECT.INVALID_PAYLOAD);
+  assert.equal(rejected(s, { type: A.MISSION_INPUT, playerId: 'p2', payload: { taps: [S.items] } }), REJECT.INVALID_PAYLOAD);
+  for (const id of ['p1', 'p2', 'p3', 'p4']) s = input(s, id, { taps: perfect });
+  assert.equal(viewForMaster(s).step.mission.sentCount, 4);
+  assert.equal(viewFor(s, 'p1').step.mission.canPlay, false);
+  // p5 non manda nulla: tocca a lui solo i teschi lasciati stare
+  s = expire(s);
+  const r = s.phaseData.result;
+  const p5 = r.detail.ranking.find((x) => x.id === 'p5');
+  assert.equal(p5.sent, false);
+  assert.equal(p5.missed, perfect.length);
+  const avg = (4 * S.items + (S.items - perfect.length)) / (5 * S.items);
+  const expected = avg >= S.fullFrom ? V : avg >= S.halfFrom ? Math.round(V / 2) : 0;
+  assert.equal(r.coins, expected);
+  assert.equal(r.detail.avgPct, Math.round(avg * 100));
+});

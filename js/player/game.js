@@ -172,6 +172,50 @@ export function createGameScreen(root, client) {
     }
   });
 
+  // ---- La Sentinella: stemmi e teschi passano qui, con il tempo del telefono ----
+  function stopSentinel() {
+    if (ui.sentinel) ui.sentinel.timers.forEach(clearTimeout);
+  }
+  function syncSentinel(v) {
+    const st = v.step;
+    if (v.phase !== 'mission' || st.id !== 'sentinel' || st.stage !== 'play' || !st.mission.canPlay) {
+      if (ui.sentinel && ui.sentinel.phase !== 'done') {
+        stopSentinel();
+        ui.sentinel = null;
+      }
+      return;
+    }
+    const m = st.mission;
+    const key = `${v.day}|${st.slot}`;
+    if (ui.sentinel && ui.sentinel.key === key) return;
+    stopSentinel();
+    const run = { key, phase: 'count', current: null, shown: 0, taps: new Set(), score: null, timers: [] };
+    ui.sentinel = run;
+    const at = (ms, fn) => run.timers.push(setTimeout(() => { if (ui.sentinel === run) fn(); }, ms));
+    const step = m.showMs + m.gapMs;
+    m.seq.forEach((_, i) => {
+      at(m.countdownMs + i * step, () => { run.phase = 'run'; run.current = i; run.shown = i + 1; render(); });
+      at(m.countdownMs + i * step + m.showMs, () => { run.current = null; render(); });
+    });
+    at(m.countdownMs + m.seq.length * step, () => {
+      run.phase = 'done';
+      const taps = [...run.taps];
+      let correct = 0;
+      m.seq.forEach((crest, i) => { if (crest ? run.taps.has(i) : !run.taps.has(i)) correct++; });
+      run.score = { pct: Math.round((correct / m.seq.length) * 100) };
+      send(A.MISSION_INPUT, { taps });
+    });
+    // Niente render qui: siamo già dentro render()
+  }
+  root.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('[data-sentinel]')) return;
+    e.preventDefault();
+    const run = ui.sentinel;
+    if (!run || run.phase !== 'run' || run.current === null || run.taps.has(run.current)) return;
+    run.taps.add(run.current);
+    render();
+  });
+
   // ---- Pulsanti ----
   on(root, '[data-act="seen"]', 'click', () => send(A.ROLE_SEEN));
   on(root, '[data-pick]', 'click', (e, btn) => {
@@ -293,6 +337,7 @@ export function createGameScreen(root, client) {
     if (kind) buzz(kind);
     syncTimer(v);
     syncTorch(v);
+    syncSentinel(v);
 
     // Il testo che si sta scrivendo (chat, codice, stima, offerta) sopravvive al ridisegno
     const drafts = new Map();

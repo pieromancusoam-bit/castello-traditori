@@ -4,7 +4,7 @@
 import { esc } from '../ui/dom.js';
 import { coins, seconds, LETTERS } from '../ui/format.js';
 import { MISSIONS } from '../config/missions.js';
-import { symbolSvg, symbolName } from '../ui/symbols.js';
+import { symbolSvg, symbolName, sentinelSvg } from '../ui/symbols.js';
 
 const watch = '<p class="muted">Guarda lo schermo principale.</p>';
 
@@ -49,6 +49,7 @@ export function missionHtml(v, ui, nameOf, confirmHtml) {
     case 'letter': return head + letterHtml(m, ui, nameOf, confirmHtml);
     case 'map': return head + mapHtml(m, ui, confirmHtml);
     case 'tower': return head + towerHtml(m, ui, confirmHtml);
+    case 'sentinel': return head + sentinelHtml(m, ui);
     case 'whisper': return head + whisperHtml(m, ui, nameOf, confirmHtml);
     default: return head;
   }
@@ -69,6 +70,22 @@ function mapHtml(m, ui, confirmHtml) {
   return `${card}<p>Dove scaviamo?</p>
     <div class="pos-grid map-picks" style="--cols:${m.cols}">${cells}</div>
     ${ui.pending ? confirmHtml(ui, `Votare la casella <strong>${esc(ui.pending.value)}</strong>?`) : ''}`;
+}
+
+function sentinelHtml(m, ui) {
+  if (!m.plays) return '<p class="big">Gli altri fanno la guardia.</p>';
+  const t = ui.sentinel;
+  if (!t || t.phase === 'done' || !m.canPlay) {
+    const score = t && t.score ? `<p class="big">${t.score.pct}% giusti</p>` : '<p class="big">Guardia finita.</p>';
+    return `${score}<p class="muted">In attesa degli altri…</p>`;
+  }
+  if (t.phase === 'count') return `<div class="sentinel-pad"><span class="sentinel-count">Pronti…</span></div><p class="muted">Tocca solo gli stemmi, mai i teschi.</p>`;
+  const i = t.current;
+  if (i === null) return `<div class="sentinel-pad" data-sentinel></div><p class="muted">${t.shown} di ${m.seq.length}</p>`;
+  const crest = m.seq[i] === 1;
+  const mark = t.taps.has(i) ? (crest ? 'is-hit' : 'is-wrong') : '';
+  return `<div class="sentinel-pad ${crest ? 'is-crest' : 'is-skull'} ${mark}" data-sentinel>${sentinelSvg(crest)}</div>
+    <p class="muted">${t.shown} di ${m.seq.length}</p>`;
 }
 
 function whisperHtml(m, ui, nameOf, confirmHtml) {
@@ -302,6 +319,7 @@ function resultHtml(st, def, v, nameOf) {
     auction: () => (d.sold ? `Scudo venduto per ${coins(d.price)} monete.` : 'Nessuna offerta.'),
     letter: () => (d.opened ? `${nameOf(d.keeperId)} ha aperto la lettera.` : `${nameOf(d.keeperId)} ha rinunciato alla lettera.`),
     map: () => `Il tesoro era in ${d.treasure}${d.groupCell ? `; il gruppo ha scavato in ${d.groupCell}` : ''}.`,
+    sentinel: () => `Precisione media del gruppo: ${d.avgPct}%.`,
     whisper: () => `La parola era «${d.word}»${d.groupWord ? `; il gruppo ha scelto «${d.groupWord}»` : ''}.`,
     tower: () => (d.fell ? 'La torre è crollata.' : `Incassat${d.floor === 1 ? 'o 1 piano' : `i ${d.floor} piani`} su ${d.floors}.`),
   };
@@ -309,6 +327,10 @@ function resultHtml(st, def, v, nameOf) {
   if (st.id === 'torches') {
     const x = d.ranking.find((y) => y.id === me);
     if (x) mine = `La tua media: ${seconds(x.avgMs)}`;
+  }
+  if (st.id === 'sentinel') {
+    const x = d.ranking.find((y) => y.id === me);
+    if (x) mine = `La tua precisione: ${x.pct}%`;
   }
   if (st.id === 'riddle') {
     const x = d.scores.find((y) => y.id === me);

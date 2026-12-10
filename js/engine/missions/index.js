@@ -16,10 +16,11 @@ import letter from './letter.js';
 import map from './map.js';
 import tower from './tower.js';
 import whisper from './whisper.js';
+import sentinel from './sentinel.js';
 
 export const MISSION_MODULES = Object.freeze({
   chest, riddle, torches, trial, estimate, memory, chronology, messenger, crypt, bridge, auction, letter,
-  map, tower, whisper,
+  map, tower, whisper, sentinel,
 });
 export const MISSION_IDS = Object.freeze(Object.keys(MISSION_MODULES));
 
