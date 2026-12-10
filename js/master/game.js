@@ -31,7 +31,7 @@ const FACTION_A = { faithfuls: 'un Leale', traitors: 'un Traditore' };
 const FACTION = { faithfuls: 'Leale', traitors: 'Traditore' };
 const SPECIAL_NAME = { seer: 'Veggente', knight: 'Cavaliere', secret_traitor: 'Traditore Segreto' };
 
-export function mountGame(root, host, { debug, onClose, show }) {
+export function mountGame(root, host, { debug, onClose, show, signal }) {
   root.innerHTML = `
     <section class="master-game">
       <header class="game-bar"></header>
@@ -50,12 +50,13 @@ export function mountGame(root, host, { debug, onClose, show }) {
     </section>`;
 
   const el = (s) => root.querySelector(s);
+  const lo = { signal }; // gestori tolti quando la partita lascia il posto alla sala d'attesa
   let shownStage = '';
   let busy = false; // animazione in corso: "Avanti" nascosto
   const timers = [];
 
   let boardOpen = false;
-  on(root, '[data-act="audio"]', 'click', () => openAudioPanel(show));
+  on(root, '[data-act="audio"]', 'click', () => openAudioPanel(show), lo);
   // Mentre il narratore parla "Avanti" aspetta: tenendolo premuto si salta
   let holdTimer = null;
   on(root, '[data-act="advance"]', 'pointerdown', (e, btn) => {
@@ -66,16 +67,17 @@ export function mountGame(root, host, { debug, onClose, show }) {
       el('.stage').classList.add('is-skipped');
       show.skip();
     }, SHOW.skipHoldMs);
-  });
+  }, lo);
   const cancelHold = () => {
     clearTimeout(holdTimer);
     const b = el('[data-act="advance"]');
     if (b) b.classList.remove('is-holding');
   };
-  root.addEventListener('pointerup', cancelHold);
-  root.addEventListener('pointerleave', cancelHold);
-  root.addEventListener('pointercancel', cancelHold);
-  show.watch(() => update());
+  root.addEventListener('pointerup', cancelHold, lo);
+  root.addEventListener('pointerleave', cancelHold, lo);
+  root.addEventListener('pointercancel', cancelHold, lo);
+  const watcher = () => update();
+  show.watch(watcher);
 
   on(root, '[data-act="advance"]', 'click', (e, btn) => {
     if (btn.classList.contains('is-waiting')) return;
@@ -84,20 +86,20 @@ export function mountGame(root, host, { debug, onClose, show }) {
     const early = v && v.phase === 'roundtable' && v.step.stage === 'discussion';
     if (early && !debug && !confirm('Aprire il voto prima che la clessidra sia vuota?')) return;
     host.dispatch(early ? { type: A.ADVANCE, payload: { force: true } } : { type: A.ADVANCE });
-  });
+  }, lo);
   on(root, '[data-act="board"]', 'click', () => {
     boardOpen = !boardOpen;
     update();
-  });
+  }, lo);
   // Conto alla rovescia del timer della partita (missioni), dall'orologio del master
-  runCountdown(root, () => {
+  const stopCountdown = runCountdown(root, () => {
     const v = host.masterView();
     const t = v && v.step && v.step.timer;
     if (!t) return null;
     const left = host.timerLeft(t.key);
     return left === null ? null : { left, total: t.ms };
   });
-  on(root, '[data-act="lobby"]', 'click', () => host.backToLobby());
+  on(root, '[data-act="lobby"]', 'click', () => host.backToLobby(), lo);
   root.addEventListener('change', (e) => {
     const sel = e.target.closest('[data-debug]');
     if (sel && sel.value) {
@@ -114,10 +116,10 @@ export function mountGame(root, host, { debug, onClose, show }) {
         player.value = '';
       }
     }
-  });
+  }, lo);
   on(root, '[data-act="close"]', 'click', () => {
     if (confirm('Chiudere la stanza? La partita salvata verrà cancellata.')) onClose();
-  });
+  }, lo);
 
   function update() {
     const v = host.masterView();
@@ -173,6 +175,14 @@ export function mountGame(root, host, { debug, onClose, show }) {
     const dbg = el('.debug-panel');
     if (dbg) dbg.textContent = JSON.stringify(host.game, null, 2);
   }
+
+  // La partita lascia il posto: fermi orologio, animazioni e "tieni premuto"
+  signal?.addEventListener('abort', () => {
+    stopCountdown();
+    timers.splice(0).forEach(clearTimeout);
+    clearTimeout(holdTimer);
+    show.unwatch(watcher);
+  });
 
   update();
   return update;

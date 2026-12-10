@@ -2,7 +2,7 @@
 
 import { esc, on } from '../ui/dom.js';
 
-// opts: { saved, peerServerText, onNew, onResume, onSaveServer(text) -> boolean }
+// opts: { saved, peerServerText, onNew, onResume, onSaveServer(text) -> boolean, signal }
 export function renderHome(root, opts) {
   const { saved } = opts;
   const resume = saved
@@ -32,8 +32,9 @@ export function renderHome(root, opts) {
       </details>
     </section>`;
 
-  on(root, '[data-act="new"]', 'click', () => opts.onNew());
-  on(root, '[data-act="resume"]', 'click', () => opts.onResume());
+  const lo = { signal: opts.signal };
+  on(root, '[data-act="new"]', 'click', () => opts.onNew(), lo);
+  on(root, '[data-act="resume"]', 'click', () => opts.onResume(), lo);
   root.querySelector('form[data-act="server"]').addEventListener('submit', (e) => {
     e.preventDefault();
     const ok = opts.onSaveServer(e.target.ps.value);

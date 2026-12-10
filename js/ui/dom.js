@@ -11,11 +11,12 @@ export function setHtml(el, html) {
   if (el) el.innerHTML = html;
 }
 
-export function on(root, sel, event, handler) {
+// opts: opzioni di addEventListener, es. { signal } per togliere i gestori quando la schermata cambia
+export function on(root, sel, event, handler, opts) {
   root.addEventListener(event, (e) => {
     const target = e.target.closest(sel);
     if (target && root.contains(target)) handler(e, target);
-  });
+  }, opts);
 }
 
 // ID e token casuali (crittografici: i token non devono essere indovinabili)

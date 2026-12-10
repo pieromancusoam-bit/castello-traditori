@@ -1,11 +1,12 @@
 // Spiegazione delle regole a inizio partita: diapositive a tutto schermo lette dal custode.
-// Parte da "Inizia la partita"; si può saltare. Alla fine la partita comincia.
+// Parte da "Inizia la partita"; si può saltare. Alla fine onDone(true) fa cominciare la partita.
 
 import { esc } from '../ui/dom.js';
 import { rulesSlides } from '../config/rules-intro.js';
 import { SHOW } from '../config/show-config.js';
 
-export function openRulesIntro(show, settings, onStart) {
+export function openRulesIntro(show, settings, onDone) {
+  let closed = false;
   const slides = rulesSlides(settings);
   let index = 0;
   let holdTimer = null;
@@ -41,11 +42,13 @@ export function openRulesIntro(show, settings, onStart) {
   }
 
   function close(start) {
+    if (closed) return;
+    closed = true;
     clearTimeout(holdTimer);
-    show.watch(null);
+    show.unwatch(render); // solo se lo spettacolo guarda ancora le regole
     show.skip();
     overlay.remove();
-    if (start) onStart();
+    onDone(start);
   }
 
   overlay.addEventListener('click', (e) => {

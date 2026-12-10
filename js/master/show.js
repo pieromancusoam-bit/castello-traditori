@@ -119,6 +119,10 @@ export function createShow() {
     watch(fn) {
       screen = fn;
     },
+    // Smette di guardare, ma solo se fn è ancora la schermata guardata
+    unwatch(fn) {
+      if (screen === fn) screen = null;
+    },
 
     settings: () => ({ ...settings }),
     setSettings(next) {

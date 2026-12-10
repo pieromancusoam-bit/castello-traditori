@@ -18,11 +18,20 @@ export function startMaster(root, { debug }) {
   let host = null;
   let update = () => {};
   const show = createShow();
+  // Una schermata alla volta: quella nuova toglie gestori e timer della vecchia
+  // (senza, dalla seconda partita i tasti scattavano due volte e i timer si sovrapponevano)
+  let screenAbort = null;
+  function freshScreen() {
+    if (screenAbort) screenAbort.abort();
+    screenAbort = new AbortController();
+    return screenAbort.signal;
+  }
   // Voce e audio si sbloccano solo dentro un tocco (Safari, Chrome)
   root.addEventListener('pointerdown', () => show.unlock());
 
   function showHome() {
     renderHome(root, {
+      signal: freshScreen(),
       saved: loadSavedRoom(),
       peerServerText: formatPeerServer(local.get(KEYS.peerServer)),
       onNew: () => openRoom(null),
@@ -79,7 +88,8 @@ export function startMaster(root, { debug }) {
       const want = host.game ? 'game' : 'lobby';
       if (want !== mounted) {
         mounted = want;
-        screenUpdate = want === 'game' ? mountGame(root, host, opts) : mountLobby(root, host, opts);
+        const o = { ...opts, signal: freshScreen() };
+        screenUpdate = want === 'game' ? mountGame(root, host, o) : mountLobby(root, host, o);
       } else {
         screenUpdate();
       }

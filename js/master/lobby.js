@@ -21,7 +21,7 @@ const STATUS_LABEL = {
 };
 
 // Monta la schermata e restituisce la funzione che la aggiorna
-export function mountLobby(root, host, { debug, onClose, show }) {
+export function mountLobby(root, host, { debug, onClose, show, signal }) {
   show.toLobby();
   root.innerHTML = `
     <section class="master-lobby">
@@ -52,6 +52,7 @@ export function mountLobby(root, host, { debug, onClose, show }) {
     </section>`;
 
   const el = (s) => root.querySelector(s);
+  const lo = { signal }; // gestori tolti quando la sala d'attesa lascia il posto alla partita
   let shownUrl = null;
   let choices = loadChoices();
 
@@ -61,12 +62,12 @@ export function mountLobby(root, host, { debug, onClose, show }) {
     overlay.innerHTML = settingsPanelHtml(choices, host.publicPlayers().length);
     overlay.hidden = false;
   }
-  on(root, '[data-act="settings"]', 'click', openSettings);
+  on(root, '[data-act="settings"]', 'click', openSettings, lo);
   on(root, '[data-act="settings-reset"]', 'click', () => {
     choices = resetChoices();
     openSettings();
     update();
-  });
+  }, lo);
   root.addEventListener('submit', (e) => {
     if (!e.target.matches('[data-act="settings-form"]')) return;
     e.preventDefault();
@@ -74,26 +75,31 @@ export function mountLobby(root, host, { debug, onClose, show }) {
     saveChoices(choices);
     overlay.hidden = true;
     update();
-  });
+  }, lo);
 
-  on(root, '[data-act="retry"]', 'click', () => host.retryNow());
-  on(root, '[data-act="audio"]', 'click', () => openAudioPanel(show));
+  on(root, '[data-act="retry"]', 'click', () => host.retryNow(), lo);
+  on(root, '[data-act="audio"]', 'click', () => openAudioPanel(show), lo);
   on(root, '[data-act="remove"]', 'click', (e, btn) => {
     const p = host.publicPlayers().find((x) => x.id === btn.dataset.id);
     if (p && confirm(`Togliere ${p.name} dalla stanza?`)) host.removePlayer(p.id);
-  });
+  }, lo);
   on(root, '[data-act="start"]', 'click', () => {
     const off = host.publicPlayers().filter((p) => !p.connected).length;
     if (off && !confirm(`${off} giocatori risultano disconnessi. Iniziare lo stesso?`)) return;
     // Prima la spiegazione delle regole (si può saltare), poi la partita
     const settings = choicesToSettings(choices);
-    openRulesIntro(show, resolveSettings(Math.max(GAME.minPlayers, host.publicPlayers().length), settings), () => {
-      if (host.canStart) host.startGame(settings);
+    if (closeRules) return; // regole già aperte: mai due spiegazioni una sopra l'altra
+    closeRules = openRulesIntro(show, resolveSettings(Math.max(GAME.minPlayers, host.publicPlayers().length), settings), (start) => {
+      closeRules = null;
+      if (start && host.canStart) host.startGame(settings);
     });
-  });
+  }, lo);
+  // La sala d'attesa lascia il posto (partita iniziata, stanza chiusa): via anche le regole
+  let closeRules = null;
+  signal?.addEventListener('abort', () => closeRules && closeRules());
   on(root, '[data-act="close"]', 'click', () => {
     if (confirm('Chiudere la stanza? I telefoni collegati verranno scollegati.')) onClose();
-  });
+  }, lo);
 
   function update() {
     const url = host.joinUrl;
