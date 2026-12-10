@@ -13,6 +13,7 @@ export const MSG = Object.freeze({
   PING: 'ping',       // entrambi
   PONG: 'pong',       // entrambi
   ERROR: 'error',     // master -> telefono
+  PHOTO: 'photo',     // master -> telefono: il ritratto di un giocatore (uno per messaggio)
 });
 
 // Codici d'errore che il master può mandare al telefono
@@ -48,7 +49,7 @@ export const isValidPhoto = (data) =>
   typeof data === 'string' && data.length <= NET.photoMaxChars && PHOTO_RE.test(data);
 
 const FROM_PLAYER = new Set([MSG.HELLO, MSG.ACTION, MSG.PING, MSG.PONG]);
-const FROM_MASTER = new Set([MSG.WELCOME, MSG.VIEW, MSG.ACK, MSG.PING, MSG.PONG, MSG.ERROR]);
+const FROM_MASTER = new Set([MSG.WELCOME, MSG.VIEW, MSG.ACK, MSG.PING, MSG.PONG, MSG.ERROR, MSG.PHOTO]);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v, max = 200) => typeof v === 'string' && v.length > 0 && v.length <= max;
@@ -73,6 +74,7 @@ const CHECKS = {
   [MSG.PING]: (m) => m.n === undefined || Number.isFinite(m.n),
   [MSG.PONG]: (m) => m.n === undefined || Number.isFinite(m.n),
   [MSG.ERROR]: (m) => isStr(m.code, 64) && isOptStr(m.message, 300),
+  [MSG.PHOTO]: (m) => isStr(m.playerId, 32) && (m.data === null || isValidPhoto(m.data)),
 };
 
 // from: 'player' (il master valida ciò che arriva dai telefoni) o 'master'

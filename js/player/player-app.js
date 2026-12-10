@@ -235,7 +235,7 @@ function renderWaiting(root, client, myPhoto, photoMsg, crestPicker) {
         <div class="mini-frame">${myPhoto ? `<img src="${esc(myPhoto)}" alt="Il tuo ritratto">` : mine ? avatarSvg(mine) : `<span>${esc(initials)}</span>`}</div>
         <button class="btn btn-secondary btn-block" data-photo="camera">${myPhoto ? 'Cambia ritratto' : 'Scatta il tuo ritratto'}</button>
         <button class="btn btn-ghost btn-small" data-photo="gallery">Scegli dalla galleria</button>
-        <p class="muted small">${esc(photoMsg || 'Facoltativo. La foto va solo allo schermo principale.')}</p>
+        <p class="muted small">${esc(photoMsg || 'Facoltativo. La vedranno la TV e gli altri giocatori, accanto al tuo nome.')}</p>
       </div>
       <div class="my-crest">
         ${mine ? `<span class="crest-now">${avatarSvg(mine)}</span><span>Il tuo stemma: <strong>${esc(avatarName(mine))}</strong></span>` : ''}

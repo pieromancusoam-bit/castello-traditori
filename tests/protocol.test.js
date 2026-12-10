@@ -78,3 +78,16 @@ test('ogni errore del master ha un messaggio chiaro in italiano', async () => {
     assert.notEqual(errorText(code).title, 'Problema di connessione', code);
   }
 });
+
+test('il telefono accetta dal master un ritratto valido, o null per toglierlo', () => {
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(100);
+  assert.ok(validateMessage({ t: MSG.PHOTO, playerId: 'p_ab12', data: photo }, 'master').ok);
+  assert.ok(validateMessage({ t: MSG.PHOTO, playerId: 'p_ab12', data: null }, 'master').ok);
+  assert.ok(!validateMessage({ t: MSG.PHOTO, playerId: 'p_ab12', data: 'data:image/png;base64,AAAA' }, 'master').ok);
+  assert.ok(!validateMessage({ t: MSG.PHOTO, playerId: 'p_ab12', data: photo }, 'player').ok);
+});
+
+test('un messaggio con il ritratto più grande resta sotto il limite di PeerJS', () => {
+  const json = JSON.stringify({ t: MSG.PHOTO, playerId: 'p_ab12', data: 'data:image/jpeg;base64,' + 'A'.repeat(NET.photoMaxChars - 23) });
+  assert.ok(new TextEncoder().encode(json).byteLength <= NET.messageMaxBytes);
+});

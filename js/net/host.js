@@ -33,6 +33,7 @@ export class Host {
     this.everOpened = false;
     this.conns = new Map(); // playerId -> DataConnection
     this.connToPlayer = new Map(); // DataConnection -> playerId
+    this.photosSent = new WeakMap(); // DataConnection -> Map(playerId -> ritratto già mandato)
     this.waves = new Map(); // playerId -> istante dell'ultimo saluto
     this.idWaitStarted = 0;
     this.signalAttempt = 0;
@@ -352,6 +353,19 @@ export class Host {
     safeSend(conn, makeMessage(MSG.ACK, { nonce: msg.nonce, ok: false, error: ERR.UNKNOWN_ACTION }));
   }
 
+  // Ritratti ai telefoni (per le griglie di voto e di notte): uno per messaggio, così ognuno
+  // resta sotto il limite di PeerJS, e solo quelli che quel telefono non ha ancora.
+  // Sono pubblici quanto lo schermo: li vedono già tutti sulla TV
+  _sendPhotos(conn) {
+    let sent = this.photosSent.get(conn);
+    if (!sent) this.photosSent.set(conn, (sent = new Map()));
+    for (const pid of this.roster.order) {
+      const data = this.photos.get(pid) || null;
+      if ((sent.get(pid) || null) === data) continue;
+      if (safeSend(conn, makeMessage(MSG.PHOTO, { playerId: pid, data }))) sent.set(pid, data);
+    }
+  }
+
   // Battito: ping a tutti, e chi tace troppo diventa "disconnesso"
   _heartbeat() {
     this.beatN++;
@@ -374,7 +388,10 @@ export class Host {
   // Lo stato è cambiato: viste nuove a tutti, salvataggio, schermo del master
   _changed() {
     this._syncTimer();
-    for (const [pid, conn] of this.conns) safeSend(conn, makeMessage(MSG.VIEW, { view: this._viewFor(pid) }));
+    for (const [pid, conn] of this.conns) {
+      this._sendPhotos(conn);
+      safeSend(conn, makeMessage(MSG.VIEW, { view: this._viewFor(pid) }));
+    }
     this._save();
     this.onChange(this);
   }

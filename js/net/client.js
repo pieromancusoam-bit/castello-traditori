@@ -23,6 +23,7 @@ export class Client {
     this.phase = 'idle';
     this.errorCode = null;
     this.view = null;
+    this.photos = new Map(); // playerId -> ritratto (dal master, per le griglie)
     this.playerId = null;
     this.attempt = 0;
     this.lastHeardAt = 0;
@@ -150,6 +151,11 @@ export class Client {
         break;
       case MSG.VIEW:
         this._set({ view: raw.view });
+        break;
+      case MSG.PHOTO:
+        if (raw.data) this.photos.set(raw.playerId, raw.data);
+        else this.photos.delete(raw.playerId);
+        if (this.view) this.onChange(this);
         break;
       case MSG.PING:
         safeSend(this.conn, makeMessage(MSG.PONG, { n: raw.n }));

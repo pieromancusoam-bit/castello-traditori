@@ -14,11 +14,15 @@ import { phoneBuzz } from '../show/phone-cues.js';
 import { buzz } from '../platform/vibrate.js';
 import { SHOW } from '../config/show-config.js';
 
-// Stemmi di tutti i giocatori (pubblici), aggiornati a ogni vista
+// Stemmi e ritratti di tutti i giocatori (pubblici), aggiornati a ogni vista
 let crests = {};
+let photos = new Map();
 // Quando è cominciato il momento attuale (per i ritardi che non devono ripartire a ogni ridisegno)
 let stepStart = 0;
-const crestHtml = (id) => (crests[id] ? avatarSvg(crests[id], 'crest crest-mini') : '');
+// Accanto al nome: il ritratto se c'è, altrimenti lo stemma
+const crestHtml = (id) => (photos.has(id)
+  ? `<img class="crest-mini face" src="${esc(photos.get(id))}" alt="">`
+  : crests[id] ? avatarSvg(crests[id], 'crest crest-mini') : '');
 
 const FACTION = { faithfuls: 'Leale', traitors: 'Traditore' };
 const FACTION_A = { faithfuls: 'un Leale', traitors: 'un Traditore' };
@@ -274,6 +278,7 @@ export function createGameScreen(root, client) {
       if (v.phase === 'roles') ui.roleSeenOnce = false; // partita nuova: si guarda di nuovo il ruolo
     }
     crests = client.view.avatars || {};
+    photos = client.photos;
     const kind = phoneBuzz(lastView, v);
     lastView = v;
     if (kind) buzz(kind);
