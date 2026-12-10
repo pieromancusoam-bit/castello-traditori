@@ -10,6 +10,7 @@ import { lineFor, emptyMemory, fill } from '../js/show/narrator.js';
 import { NARRATOR_LINES } from '../js/config/narrator-lines.js';
 import { SHOW } from '../js/config/show-config.js';
 import { playRandomGame } from './helpers.js';
+import { voiceRank, isNatural } from '../js/platform/speech.js';
 
 // Momenti "di passaggio": leggono un testo già pronto (regole del gioco, scena)
 const PASS_THROUGH = new Set(['mission.rules', 'scene.read']);
@@ -169,4 +170,15 @@ test('le regole a inizio partita seguono le impostazioni e non dicono quanti son
   const bare = rulesSlides(resolveSettings(6, { missions: false, roles: { seer: false, knight: false, secretTraitor: false }, events: { fog: false, doubleStakes: false, banquet: false, daylightMurder: false } }));
   assert.ok(!JSON.stringify(bare).includes('Veggente'));
   assert.ok(!bare.some((s) => s.items), 'senza giochi niente oggetti');
+});
+
+// Voci Apple di qualità (iPad/iPhone): "Avanzata" e "Premium" vanno preferite alla versione normale
+test('le voci Avanzata e Premium di Apple battono la stessa voce normale', () => {
+  const v = (name) => ({ name, lang: 'it-IT' });
+  assert.ok(isNatural(v('Luca (Avanzata)')));
+  assert.ok(isNatural(v('Luca (Premium)')));
+  assert.ok(isNatural(v('Luca (Migliorata)')));
+  assert.ok(!isNatural(v('Luca')));
+  assert.ok(voiceRank(v('Luca (Avanzata)')) < voiceRank(v('Luca')));
+  assert.ok(voiceRank(v('Luca (Premium)')) < voiceRank(v('Alice (Avanzata)')));
 });

@@ -28,7 +28,8 @@ if (synth) {
 
 // Voci italiane disponibili, con quella scelta automaticamente
 export const italianVoices = () => voices.map((v) => v.name);
-export const isNatural = (v) => Boolean(v) && /natural|neural|online|premium|enhanced/i.test(v.name);
+// Voci di qualità: Edge ("Natural", "Online"), Apple ("Premium", "Enhanced"; in italiano "Avanzata", "Migliorata")
+export const isNatural = (v) => Boolean(v) && /natural|neural|online|premium|enhanced|avanzat|migliorat/i.test(v.name);
 // Prima le voci naturali maschili, poi le classiche maschili, poi le altre, per ultime le femminili
 export function voiceRank(v) {
   const male = SHOW.voice.preferred.findIndex((n) => v.name.includes(n));
