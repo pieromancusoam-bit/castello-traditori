@@ -12,6 +12,8 @@ let volume = SHOW.volumes.voice;
 let enabled = true;
 const queue = [];
 let speaking = false;
+let current = null; // frase che si sta dicendo
+let seq = 0;        // cresce a ogni frase e a ogni stop: una fine arrivata tardi si ignora
 let listeners = new Set();
 
 export const speechSupported = () => Boolean(synth && typeof SpeechSynthesisUtterance !== 'undefined');
@@ -95,6 +97,8 @@ function pump() {
   const item = queue.shift();
   if (!item) return notify();
   speaking = true;
+  current = item;
+  const my = ++seq;
   notify();
   const u = new SpeechSynthesisUtterance(item.text);
   const v = currentVoice();
@@ -109,7 +113,10 @@ function pump() {
     if (finished) return;
     finished = true;
     clearTimeout(guard);
+    // Frase già zittita da stopSpeech: la sua fine (che Chrome manda dopo) non tocca quella nuova
+    if (my !== seq) return;
     speaking = false;
+    current = null;
     if (item.done) item.done();
     setTimeout(pump, SHOW.voice.gapMs);
   };
@@ -122,6 +129,9 @@ function pump() {
 
 // Zittisce il narratore e svuota la coda
 export function stopSpeech() {
+  seq++;
+  if (current && current.done) current.done();
+  current = null;
   while (queue.length) {
     const it = queue.shift();
     if (it.done) it.done();
