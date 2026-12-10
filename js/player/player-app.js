@@ -180,7 +180,7 @@ function renderConnecting(root, client) {
       <h1>${esc(title)}</h1>
       ${err ? `<p class="muted">${esc(err.text)}</p>` : ''}
       ${client.attempt > 0 ? `<p class="muted small">Tentativo ${client.attempt + 1}</p>` : ''}
-      ${stopped ? '' : '<button class="btn btn-secondary btn-block" data-act="retry">Riprova ora</button>'}
+      ${stopped ? (client.errorCode === 'REPLACED' ? '<button class="btn btn-primary btn-block" data-act="retry">Gioca da qui</button>' : '') : '<button class="btn btn-secondary btn-block" data-act="retry">Riprova ora</button>'}
     </section>`;
 }
 
