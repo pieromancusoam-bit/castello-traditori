@@ -25,13 +25,20 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
   const store = newIdentity ? session : local;
   const saved = store.get(KEYS.player);
   const sameRoom = saved && saved.roomCode === roomCode;
-  const identity = sameRoom ? { token: saved.token, name: saved.name } : { name: saved?.name || '' };
+  // Stanza nuova (QR di un'altra serata): si parte da zero, senza nome né ritratto della volta prima.
+  // Nella stessa stanza si tiene tutto: serve per rientrare dopo una ricarica o la sospensione
+  if (!sameRoom) {
+    store.remove(KEYS.player);
+    store.remove(KEYS.myPhoto);
+  }
+  const identity = sameRoom ? { token: saved.token, name: saved.name } : { name: '' };
 
   let client = null;
   let gameRender = null;
-  // Un ritratto salvato con la versione vecchia (troppo grande) si scarta
-  let myPhoto = store.get(KEYS.myPhoto);
-  if (myPhoto && !isValidPhoto(myPhoto)) {
+  // Il ritratto vale solo per la sua stanza; uno salvato con la versione vecchia (troppo grande) si scarta
+  const savedPhoto = store.get(KEYS.myPhoto);
+  let myPhoto = savedPhoto && savedPhoto.roomCode === roomCode ? savedPhoto.data : null;
+  if (savedPhoto && !isValidPhoto(myPhoto)) {
     myPhoto = null;
     store.remove(KEYS.myPhoto);
   }
@@ -124,9 +131,10 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
     render();
     try {
       myPhoto = await fileToPortrait(file);
-      store.set(KEYS.myPhoto, myPhoto);
+      store.set(KEYS.myPhoto, { roomCode, data: myPhoto });
       photoState.rejected = false;
       photoState.autoTries = 0;
+      session.set(triesKey, 0);
       await sendPhoto();
     } catch {
       photoState.msg = 'Non riesco a usare questa foto. Riprova.';
@@ -134,7 +142,6 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
     }
   }
 
-      session.set(triesKey, 0);
   async function sendPhoto() {
     if (!client || !myPhoto || photoState.sending) return;
     photoState.sending = true;
@@ -154,6 +161,7 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
     if (!myPhoto || client.view.hasPhoto || photoState.sending || photoState.rejected) return;
     if (photoState.autoTries >= NET.photoAutoRetries) return;
     photoState.autoTries++;
+    session.set(triesKey, photoState.autoTries);
     sendPhoto();
   }
 
@@ -161,7 +169,6 @@ export function startPlayer(root, { roomCode, peerServer, newIdentity }) {
 
   // Con un token salvato per questa stanza si rientra subito, senza chiedere il nome
   if (sameRoom && saved.token) connect(saved.name);
-    session.set(triesKey, photoState.autoTries);
   else render();
 }
 
@@ -173,7 +180,7 @@ function renderNameForm(root, { roomCode, name, error, onSubmit }) {
       <h1 class="title">Il Castello dei Traditori</h1>
       <form class="join-form">
         <label for="name">Il tuo nome</label>
-        <input id="name" name="name" type="text" maxlength="16" autocomplete="nickname"
+        <input id="name" name="name" type="text" maxlength="16" autocomplete="off"
                autocapitalize="words" enterkeyhint="go" required value="${esc(name || '')}">
         ${err ? `<p class="form-error" role="alert"><strong>${esc(err.title)}.</strong> ${esc(err.text)}</p>` : ''}
         <button class="btn btn-primary btn-block" type="submit">Entra nel castello</button>
